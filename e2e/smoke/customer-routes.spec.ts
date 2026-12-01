@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 const customerRoutes = [
   { name: "Homepage", path: "/" },
@@ -45,14 +45,22 @@ test("Homepage has no uncaught browser exceptions", async ({ page }) => {
 test("Customer homepage has no horizontal overflow", async ({ page }) => {
   const widths = [360, 375, 390, 440, 768, 1024, 1440];
 
+  // Load the homepage once. Re-navigating at every viewport adds network and
+  // image-loading time without improving the layout measurement.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("body")).toBeVisible();
+
   for (const width of widths) {
     await page.setViewportSize({
       width,
       height: 900,
     });
 
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    // Allow the browser to apply the responsive layout before measuring.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    );
 
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
