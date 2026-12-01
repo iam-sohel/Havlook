@@ -49,7 +49,7 @@ test.describe("Seller functional workflows", () => {
     await signIn(page, "seller");
     await page.goto("/seller/products");
 
-    await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
     await expect(page.getByRole("alert")).toContainText(
       "Product listing, editing, deletion and activation are not available",
     );
@@ -63,7 +63,7 @@ test.describe("Seller functional workflows", () => {
     await page.goto("/seller/products/new");
 
     await expect(page.getByRole("heading", { name: "Add Product" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Category" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Category", exact: true })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Subcategory" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Brand" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Product name" })).toBeVisible();
@@ -96,7 +96,7 @@ test.describe("Seller functional workflows", () => {
       () => page.goto("/seller/orders"),
     );
     expect(listResponse.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Orders", exact: true })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Order status" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Sort" })).toBeVisible();
 
@@ -148,7 +148,7 @@ test.describe("Admin functional workflows", () => {
     expect(detailResponse.status()).toBe(200);
 
     await expect(page.getByRole("navigation", { name: "Seller location" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Sellers", exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Seller location" }).getByRole("link", { name: "Sellers", exact: true })).toBeVisible();
   });
 
   test("admin KYC screen loads pending records and switches to all records", async ({ page }) => {
