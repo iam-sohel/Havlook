@@ -47,10 +47,10 @@ test.describe("Authenticated seller workflows", () => {
       page.getByRole("navigation", { name: "Seller navigation" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Products" }),
+      page.getByRole("link", { name: "Products", exact: true }),
     ).toHaveAttribute("href", "/seller/products");
     await expect(
-      page.getByRole("link", { name: "Orders" }),
+      page.getByRole("link", { name: "Orders", exact: true }),
     ).toHaveAttribute("href", "/seller/orders");
   });
 
@@ -63,7 +63,7 @@ test.describe("Authenticated seller workflows", () => {
       heading: "Seller Dashboard",
     });
 
-    await page.getByRole("link", { name: "Orders" }).click();
+    await page.getByRole("link", { name: "Orders", exact: true }).click();
     await page.waitForURL("**/seller/orders");
     await expect(
       page.getByRole("heading", { name: "Orders" }),
@@ -90,10 +90,10 @@ test.describe("Authenticated admin workflows", () => {
       page.getByRole("navigation", { name: "Admin navigation" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Sellers" }),
+      page.getByRole("link", { name: "Sellers", exact: true }),
     ).toHaveAttribute("href", "/admin/sellers");
     await expect(
-      page.getByRole("link", { name: "Orders" }),
+      page.getByRole("link", { name: "Orders", exact: true }),
     ).toHaveAttribute("href", "/admin/orders");
   });
 
@@ -106,7 +106,7 @@ test.describe("Authenticated admin workflows", () => {
       heading: "Admin Console",
     });
 
-    await page.getByRole("link", { name: "Orders" }).click();
+    await page.getByRole("link", { name: "Orders", exact: true }).click();
     await page.waitForURL("**/admin/orders");
     await expect(
       page.getByRole("heading", { name: "Orders" }),
