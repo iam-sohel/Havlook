@@ -148,7 +148,7 @@ test.describe("Admin functional workflows", () => {
     expect(detailResponse.status()).toBe(200);
 
     await expect(page.getByRole("navigation", { name: "Seller location" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Back to sellers" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sellers", exact: true })).toBeVisible();
   });
 
   test("admin KYC screen loads pending records and switches to all records", async ({ page }) => {
