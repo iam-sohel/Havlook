@@ -197,7 +197,9 @@ test.describe("Admin functional workflows", () => {
         return false;
       }
     });
-    await page.getByRole("combobox", { name: "Order Status" }).click();
+    const statusFilter = page.getByRole("combobox").first();
+    await expect(statusFilter).toBeVisible();
+    await statusFilter.click();
     await page.getByRole("option", { name: "PENDING", exact: true }).click();
     const filteredResponse = await filteredResponsePromise;
     expect(filteredResponse.status()).toBe(200);
