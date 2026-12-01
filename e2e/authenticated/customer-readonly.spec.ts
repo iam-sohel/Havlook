@@ -5,7 +5,7 @@ const customerPassword = process.env.E2E_CUSTOMER_PASSWORD;
 
 async function signInCustomer(page: Page, returnPath: string) {
   await page.goto(`/login?return=${encodeURIComponent(returnPath)}`);
-  await page.getByLabel("Email", { exact: true }).fill(customerEmail!);
+  await page.getByRole("textbox", { name: "Email", exact: true }).fill(customerEmail!);
   await page.getByRole("textbox", { name: "Password" }).fill(customerPassword!);
 
   const loginResponsePromise = page.waitForResponse((response) => {
