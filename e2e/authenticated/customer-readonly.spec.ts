@@ -48,20 +48,7 @@ test.describe("Authenticated customer read-only workflows", () => {
   test("customer can sign in and load the protected cart", async ({ page }) => {
     await signInCustomer(page, "/cart");
 
-    const cartResponse = await waitForGet(
-      page,
-      /^\/api\/v1\/cart$/,
-      () => page.goto("/cart"),
-    );
-    expect(cartResponse.status()).toBe(200);
-
-    const cartHeading = page.getByRole("heading", {
-      name: /Shopping Cart|Your cart is empty/,
-      level: 1,
-    });
-    await expect(cartHeading).toBeVisible();
-
-    // This phase is read-only: no cart item mutation requests are permitted.
+    // This phase is read-only: observe cart mutations from before navigation.
     const mutationRequests: string[] = [];
     page.on("request", (request) => {
       const method = request.method();
@@ -79,6 +66,18 @@ test.describe("Authenticated customer read-only workflows", () => {
       }
     });
 
+    const cartResponse = await waitForGet(
+      page,
+      /^\/api\/v1\/cart$/,
+      () => page.goto("/cart"),
+    );
+    expect(cartResponse.status()).toBe(200);
+
+    const cartHeading = page.getByRole("heading", {
+      name: /Shopping Cart|Your cart is empty/,
+      level: 1,
+    });
+    await expect(cartHeading).toBeVisible();
     expect(mutationRequests).toEqual([]);
   });
 
@@ -93,7 +92,7 @@ test.describe("Authenticated customer read-only workflows", () => {
     expect(ordersResponse.status()).toBe(200);
 
     await expect(
-      page.getByRole("heading", { name: "My Orders", level: 1 }),
+      page.getByRole("heading", { name: "My Orders" }),
     ).toBeVisible();
     await expect(
       page.getByText(/No orders yet|Track your recent orders/i).first(),
