@@ -50,7 +50,7 @@ test.describe("Seller functional workflows", () => {
     await page.goto("/seller/products");
 
     await expect(page.getByRole("heading", { name: "Products", level: 1 })).toBeVisible();
-    await expect(page.getByRole("alert")).toContainText(
+    await expect(page.getByRole("alert").filter({ hasText: "Product listing, editing, deletion and activation are not available" })).toContainText(
       "Product listing, editing, deletion and activation are not available",
     );
     await expect(
@@ -83,7 +83,7 @@ test.describe("Seller functional workflows", () => {
     });
 
     await page.getByRole("button", { name: "Create product" }).click();
-    await expect(page.getByRole("alert")).toContainText("Select an active category.");
+    await expect(page.getByRole("alert").filter({ hasText: "Select an active category." })).toContainText("Select an active category.");
     expect(createRequests).toBe(0);
   });
 
@@ -96,7 +96,7 @@ test.describe("Seller functional workflows", () => {
       () => page.goto("/seller/orders"),
     );
     expect(listResponse.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "Orders", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Orders", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Order status" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Sort" })).toBeVisible();
 
@@ -185,7 +185,7 @@ test.describe("Admin functional workflows", () => {
       () => page.goto("/admin/orders"),
     );
     expect(listResponse.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Orders", exact: true, level: 2 })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Search orders" })).toBeVisible();
 
     const filteredResponsePromise = page.waitForResponse((response) => {
