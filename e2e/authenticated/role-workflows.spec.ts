@@ -5,6 +5,48 @@ const sellerPassword = process.env.E2E_SELLER_PASSWORD;
 const adminEmail = process.env.E2E_ADMIN_EMAIL;
 const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 
+function redactDiagnostic(value: string): string {
+  return value
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+    .replace(/\b[6-9]\d{9}\b/g, "[redacted-phone]")
+    .replace(/\bBearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted-token]");
+}
+
+async function safeLoginResponse(response: Awaited<ReturnType<Page["waitForResponse"]>> | null) {
+  if (!response) return { received: false };
+
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // Do not capture raw response text; it could contain sensitive data.
+  }
+
+  const root = payload && typeof payload === "object"
+    ? payload as Record<string, unknown>
+    : {};
+  const data = root.data && typeof root.data === "object"
+    ? root.data as Record<string, unknown>
+    : {};
+
+  const message = typeof root.message === "string"
+    ? redactDiagnostic(root.message).slice(0, 240)
+    : undefined;
+
+  return {
+    received: true,
+    status: response.status(),
+    ok: response.ok(),
+    success: typeof root.success === "boolean" ? root.success : undefined,
+    errorCode: typeof root.errorCode === "string" ? root.errorCode : undefined,
+    message,
+    returnedRole: typeof data.role === "string" ? data.role : undefined,
+    hasAccessToken: typeof data.accessToken === "string" && data.accessToken.length > 0,
+    hasRefreshToken: typeof data.refreshToken === "string" && data.refreshToken.length > 0,
+  };
+}
+
 async function signIn(
   page: Page,
   options: {
@@ -18,11 +60,44 @@ async function signIn(
   await page.goto(options.loginPath);
   await page.getByLabel("Email or Mobile Number").fill(options.identifier);
   await page.getByRole("textbox", { name: "Password" }).fill(options.password);
+
+  const endpointPath = options.loginPath.startsWith("/seller")
+    ? "/api/v1/auth/login"
+    : "/api/v1/auth/admin/login";
+  const loginResponsePromise = page.waitForResponse(
+    (response) => {
+      try {
+        return new URL(response.url()).pathname.endsWith(endpointPath);
+      } catch {
+        return false;
+      }
+    },
+    { timeout: 15000 },
+  ).catch(() => null);
+
   await page.getByRole("button", { name: "Sign In" }).click();
 
-  await page.waitForURL((url) => url.pathname === options.landingPath, {
-    timeout: 20000,
-  });
+  try {
+    await page.waitForURL((url) => url.pathname === options.landingPath, {
+      timeout: 20000,
+    });
+  } catch {
+    const loginResponse = await loginResponsePromise;
+    const visibleAlerts = await page.locator('[role="alert"]').allTextContents();
+    const safeAlerts = visibleAlerts
+      .map((message) => redactDiagnostic(message.trim()).slice(0, 240))
+      .filter(Boolean);
+
+    throw new Error(
+      [
+        `Login did not reach expected route "${options.landingPath}".`,
+        `Current route: ${new URL(page.url()).pathname}`,
+        `Login API: ${JSON.stringify(await safeLoginResponse(loginResponse))}`,
+        `Visible alerts: ${JSON.stringify(safeAlerts)}`,
+      ].join("\n"),
+    );
+  }
+
   await expect(
     page.getByRole("heading", { name: options.heading }),
   ).toBeVisible();
