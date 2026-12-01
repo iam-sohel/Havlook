@@ -9,7 +9,7 @@ test.describe("Seller portal access", () => {
       page.getByRole("heading", { name: "Welcome back, Seller" }),
     ).toBeVisible();
     await expect(page.getByLabel("Email or Mobile Number")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Password" })).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Create seller account" }),
     ).toHaveAttribute("href", "/seller/signup");
@@ -41,7 +41,7 @@ test.describe("Admin portal access", () => {
     ).toBeVisible();
     await expect(page.getByText("Restricted HavLook administration")).toBeVisible();
     await expect(page.getByLabel("Email or Mobile Number")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Password" })).toBeVisible();
     await expect(page.getByText("Authorized administrators only.")).toBeVisible();
   });
 
