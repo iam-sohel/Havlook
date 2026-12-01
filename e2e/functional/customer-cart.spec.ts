@@ -76,12 +76,12 @@ test.describe("Customer cart read-only workflows", () => {
     ).toHaveAttribute("href", "/products");
   });
 
-  test.skip(
-    !customerEmail || !customerPassword,
-    "Set E2E_CUSTOMER_EMAIL and E2E_CUSTOMER_PASSWORD locally to run authenticated customer cart tests.",
-  );
-
   test("customer cart loads from the backend and retains the same state after reload", async ({ page }) => {
+    test.skip(
+      !customerEmail || !customerPassword,
+      "Set E2E_CUSTOMER_EMAIL and E2E_CUSTOMER_PASSWORD locally to run authenticated customer cart tests.",
+    );
+
     const initialResponse = await signInCustomerAndOpenCart(page);
     expect(initialResponse.status(), "GET /api/v1/cart status").toBe(200);
 
