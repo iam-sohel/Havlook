@@ -47,8 +47,19 @@ test("Mobile bottom navigation exposes the primary customer destinations", async
   const bottomNavigation = page.locator(".MuiBottomNavigation-root");
   await expect(bottomNavigation).toBeVisible();
 
-  for (const label of ["Home", "Categories", "Wishlist", "Cart", "Account"]) {
-    await expect(bottomNavigation.getByRole("link", { name: label, exact: true })).toBeVisible();
+  const destinations = [
+    { label: "Home", href: "/" },
+    { label: "Categories", href: "/products" },
+    { label: "Wishlist", href: "/wishlist" },
+    { label: "Cart", href: "/cart" },
+    { label: "Account", href: "/login" },
+  ];
+
+  for (const { label, href } of destinations) {
+    const action = bottomNavigation.locator(
+      `a.MuiBottomNavigationAction-root[href="${href}"]`,
+    );
+    await expect(action, `${label} bottom navigation destination`).toBeVisible();
   }
 });
 
