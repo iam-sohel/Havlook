@@ -38,11 +38,11 @@ async function expectRenderedCartState(page: Page) {
   });
 
   await expect
-    .poll(async () => ({
-      populated: await populatedCart.isVisible().catch(() => false),
-      empty: await emptyCart.isVisible().catch(() => false),
-    }))
-    .toMatchObject({ populated: expect.any(Boolean), empty: expect.any(Boolean) });
+    .poll(async () =>
+      (await populatedCart.isVisible().catch(() => false)) ||
+      (await emptyCart.isVisible().catch(() => false)),
+    )
+    .toBe(true);
 
   const hasItems = await populatedCart.isVisible();
 
