@@ -45,7 +45,7 @@ test("Mobile bottom navigation exposes the primary customer destinations", async
   await page.goto("/");
 
   for (const label of ["Home", "Categories", "Wishlist", "Cart", "Account"]) {
-    await expect(page.getByRole("link", { name: label })).toBeVisible();
+    await expect(page.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
 });
 
