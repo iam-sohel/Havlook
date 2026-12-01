@@ -44,8 +44,11 @@ test("Mobile bottom navigation exposes the primary customer destinations", async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
+  const bottomNavigation = page.locator(".MuiBottomNavigation-root");
+  await expect(bottomNavigation).toBeVisible();
+
   for (const label of ["Home", "Categories", "Wishlist", "Cart", "Account"]) {
-    await expect(page.getByRole("link", { name: label, exact: true })).toBeVisible();
+    await expect(bottomNavigation.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
 });
 
