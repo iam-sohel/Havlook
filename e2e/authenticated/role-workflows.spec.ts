@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Response } from "@playwright/test";
 
 const sellerEmail = process.env.E2E_SELLER_EMAIL;
 const sellerPassword = process.env.E2E_SELLER_PASSWORD;
@@ -13,7 +13,7 @@ function redactDiagnostic(value: string): string {
     .replace(/\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted-token]");
 }
 
-async function safeLoginResponse(response: Awaited<ReturnType<Page["waitForResponse"]>> | null) {
+async function safeLoginResponse(response: Response | null) {
   if (!response) return { received: false };
 
   let payload: unknown = null;
