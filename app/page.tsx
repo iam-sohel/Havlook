@@ -22,9 +22,12 @@ import type { Product } from "@/types/product";
 async function HomepageCatalogueSections() {
   const MOBILE_SUBCATEGORY_ID = 1;
 
+  // This timestamp is diagnostic-only server timing, not rendered UI state.
+  // eslint-disable-next-line react-hooks/purity -- intentional server-side timing measurement
   const homepageStartedAt = Date.now();
   const result = await listProducts({ size: 50 });
   console.info("[HAVLOOK_HOME_TIMING] catalogue", {
+    // eslint-disable-next-line react-hooks/purity -- intentional server-side timing measurement
     durationMs: Date.now() - homepageStartedAt,
     source: result.source,
     productCount: result.source === "backend" ? result.products.length : 0,
