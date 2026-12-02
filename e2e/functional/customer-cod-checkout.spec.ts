@@ -31,6 +31,18 @@ function pathnameIs(response: { url(): string }, pathname: string) {
   }
 }
 
+async function waitForGet(
+  page: Page,
+  pathname: string,
+  action: () => Promise<unknown>,
+) {
+  const responsePromise = page.waitForResponse((response) =>
+    response.request().method() === "GET" && pathnameIs(response, pathname),
+  );
+  await action();
+  return responsePromise;
+}
+
 test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
   test.skip(
     !customerEmail || !customerPassword,
@@ -60,7 +72,11 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
 
     // Require an existing saved address. This test must not create or alter
     // address-book records as a hidden checkout prerequisite.
-    const addressesResponse = await page.request.get("/api/v1/addresses");
+    const addressesResponse = await waitForGet(
+      page,
+      "/api/v1/addresses",
+      () => page.goto("/account/addresses"),
+    );
     expect(addressesResponse.status()).toBe(200);
     const addressPayload = await addressesResponse.json();
     const addresses = Array.isArray(addressPayload?.data)
@@ -140,13 +156,21 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
     await page.waitForURL(/\/order-success\?orderNumber=/, { timeout: 20000 });
     await expect(page.getByText(String(order.orderNumber))).toBeVisible();
 
-    const clearedCartResponse = await page.request.get("/api/v1/cart");
+    const clearedCartResponse = await waitForGet(
+      page,
+      "/api/v1/cart",
+      () => page.goto("/cart"),
+    );
     expect(clearedCartResponse.status()).toBe(200);
     const clearedPayload = await clearedCartResponse.json();
     const clearedCart = clearedPayload?.data ?? clearedPayload;
     expect(clearedCart?.items ?? []).toHaveLength(0);
 
-    const historyResponse = await page.request.get("/api/orders/my");
+    const historyResponse = await waitForGet(
+      page,
+      "/api/orders/my",
+      () => page.goto("/account/orders"),
+    );
     expect(historyResponse.status()).toBe(200);
     const historyPayload = await historyResponse.json();
     const historyData = historyPayload?.data ?? historyPayload;
