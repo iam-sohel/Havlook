@@ -3,6 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 const customerEmail = process.env.E2E_CUSTOMER_EMAIL;
 const customerPassword = process.env.E2E_CUSTOMER_PASSWORD;
 const codOrderEnabled = process.env.E2E_ENABLE_COD_ORDER === "true";
+const approvedProductPath = process.env.E2E_COD_PRODUCT_PATH;
+const maxCodOrderAmount = Number(process.env.E2E_COD_MAX_ORDER_AMOUNT);
 
 async function signIn(page: Page) {
   await page.goto(`/login?return=${encodeURIComponent("/products")}`);
@@ -52,8 +54,16 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
     !codOrderEnabled,
     "Set E2E_ENABLE_COD_ORDER=true to explicitly enable one COD QA order.",
   );
+  test.skip(
+    !approvedProductPath || !/^\/products\/[^/]+$/.test(approvedProductPath),
+    "Set E2E_COD_PRODUCT_PATH to one explicitly approved product route, e.g. /products/123.",
+  );
+  test.skip(
+    !Number.isFinite(maxCodOrderAmount) || maxCodOrderAmount <= 0,
+    "Set E2E_COD_MAX_ORDER_AMOUNT to a positive maximum COD amount in INR.",
+  );
 
-  test("adds one in-stock item and places exactly one COD QA order", async ({ page }) => {
+  test("adds one approved in-stock item and places exactly one COD QA order", async ({ page }) => {
     await signIn(page);
 
     // Never merge with an existing customer cart: this test requires an empty
@@ -64,9 +74,7 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
     );
     await page.goto("/cart");
     expect((await initialCartResponse).status()).toBe(200);
-
-    const cartHeading = page.getByRole("heading", { name: "Your cart is empty", exact: true });
-    await expect(cartHeading).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Your cart is empty", exact: true })).toBeVisible({
       timeout: 15000,
     });
 
@@ -86,33 +94,42 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
         : [];
     expect(addresses.length, "A saved QA delivery address is required; test will not create one.").toBeGreaterThan(0);
 
-    await page.goto("/products");
-    await expect(page.locator('a[href^="/products/"]').first()).toBeVisible({ timeout: 20000 });
-    const productHrefs = await page.locator('a[href^="/products/"]').evaluateAll((anchors) =>
-      Array.from(new Set(anchors
-        .map((anchor) => anchor.getAttribute("href"))
-        .filter((href): href is string => Boolean(href && /^\/products\/[^/]+$/.test(href)))),
-      ).slice(0, 12),
-    );
+    // Never choose the first arbitrary catalogue item. Require an explicitly
+    // approved QA product and enforce its displayed INR price before cart mutation.
+    await page.goto(approvedProductPath!);
+    const addButton = page.getByRole("button", { name: "Add to cart", exact: true });
+    await expect(addButton).toBeVisible({ timeout: 20000 });
+    await expect(addButton).toBeEnabled();
+    await expect(page.getByText("In stock", { exact: true })).toBeVisible();
 
-    let selectedProduct = false;
-    for (const href of productHrefs) {
-      await page.goto(href);
-      const addButton = page.getByRole("button", { name: "Add to cart", exact: true });
-      if (await addButton.isVisible().catch(() => false) && await addButton.isEnabled().catch(() => false)) {
-        selectedProduct = true;
-        break;
-      }
-    }
-    expect(selectedProduct, "No purchasable in-stock catalogue product was found in the first 12 product links.").toBe(true);
+    const pageText = await page.locator("body").innerText();
+    const priceMatch = pageText.match(/₹\s*([\d,]+(?:\.\d{1,2})?)/);
+    expect(priceMatch, "Could not read the approved product's displayed INR price; refusing cart mutation.").not.toBeNull();
+    const displayedPrice = Number(priceMatch![1].replace(/,/g, ""));
+    expect(
+      displayedPrice,
+      `Approved product price ₹${displayedPrice.toLocaleString("en-IN")} exceeds COD safety limit ₹${maxCodOrderAmount.toLocaleString("en-IN")}.`,
+    ).toBeLessThanOrEqual(maxCodOrderAmount);
 
     const addResponsePromise = page.waitForResponse((response) =>
       response.request().method() === "POST" &&
       pathnameIs(response, "/api/v1/cart/items"),
     );
-    await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+    await addButton.click();
     const addResponse = await addResponsePromise;
-    expect(addResponse.status()).toBe(200);
+    const addResponseBody = await addResponse.text();
+    const addRequestHeaders = await addResponse.request().allHeaders();
+    const addResponseHeaders = await addResponse.allHeaders();
+    const authPresent = Boolean(addRequestHeaders.authorization);
+    const diagnostic = [
+      `status=${addResponse.status()}`,
+      `authorizationHeaderPresent=${authPresent}`,
+      `url=${new URL(addResponse.url()).origin}${new URL(addResponse.url()).pathname}`,
+      `contentType=${addResponseHeaders["content-type"] ?? "unknown"}`,
+      `server=${addResponseHeaders.server ?? "unknown"}`,
+      `body=${addResponseBody || "<empty>"}`,
+    ].join("; ");
+    expect(addResponse.status(), `Cart API rejected the add request: ${diagnostic}`).toBe(200);
 
     await page.goto("/cart");
     await expect(page.getByRole("heading", { name: "Shopping Cart", exact: true })).toBeVisible();
@@ -152,6 +169,7 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
     const order = orderEnvelope?.data ?? orderEnvelope;
     expect(order?.orderNumber, "Backend should return a server-generated order number.").toBeTruthy();
     expect(order?.paymentMethod).toBe("COD");
+    expect(Number(order?.totalAmount ?? order?.total ?? 0)).toBeLessThanOrEqual(maxCodOrderAmount);
 
     await page.waitForURL(/\/order-success\?orderNumber=/, { timeout: 20000 });
     await expect(page.getByText(String(order.orderNumber))).toBeVisible();
