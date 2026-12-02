@@ -81,6 +81,75 @@ test.describe("Authenticated customer read-only workflows", () => {
     expect(mutationRequests).toEqual([]);
   });
 
+
+  test("customer profile loads from the read-only profile endpoint", async ({ page }) => {
+    await signInCustomer(page, "/account");
+
+    const profileResponse = await waitForGet(
+      page,
+      /^\/api\/v1\/users\/me$/,
+      () => page.goto("/account"),
+    );
+    expect(profileResponse.status()).toBe(200);
+
+    await expect(page.getByRole("heading", { name: "My Account" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit personal details" })).toBeVisible();
+  });
+
+  test("customer address book loads without changing saved addresses", async ({ page }) => {
+    await signInCustomer(page, "/account/addresses");
+
+    const mutationRequests: string[] = [];
+    page.on("request", (request) => {
+      const method = request.method();
+      if (!["POST", "PUT", "PATCH", "DELETE"].includes(method)) return;
+      try {
+        const pathname = new URL(request.url()).pathname;
+        if (pathname.startsWith("/api/v1/addresses")) {
+          mutationRequests.push(`${method} ${pathname}`);
+        }
+      } catch {
+        // Ignore non-URL requests.
+      }
+    });
+
+    const addressesResponse = await waitForGet(
+      page,
+      /^\/api\/v1\/addresses$/,
+      () => page.goto("/account/addresses"),
+    );
+    expect(addressesResponse.status()).toBe(200);
+
+    await expect(page.getByRole("heading", { name: "My Addresses" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add New Address" })).toBeVisible();
+    await expect
+      .poll(async () =>
+        (await page.getByText("No addresses saved yet").isVisible().catch(() => false)) ||
+        (await page.getByRole("button", { name: "Edit address" }).first().isVisible().catch(() => false)),
+      )
+      .toBe(true);
+    expect(mutationRequests).toEqual([]);
+  });
+
+  test("customer can open a real catalogue product details page", async ({ page }) => {
+    await signInCustomer(page, "/products");
+    await page.goto("/products");
+
+    const productLink = page.locator('a[href^="/products/"]').first();
+    await expect(productLink).toBeVisible({ timeout: 20000 });
+
+    const href = await productLink.getAttribute("href");
+    expect(href).toMatch(/^\/products\/[^/]+$/);
+
+    const response = await page.goto(href!);
+    expect(response, "Product details route returned no document response").not.toBeNull();
+    expect(response!.status()).toBe(200);
+
+    const productTitle = page.getByRole("heading", { level: 1 });
+    await expect(productTitle).toBeVisible();
+    await expect(productTitle).not.toHaveText("");
+  });
+
   test("customer order history loads from the read-only customer endpoint", async ({ page }) => {
     await signInCustomer(page, "/account/orders");
 
