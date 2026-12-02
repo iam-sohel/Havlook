@@ -135,11 +135,15 @@ test.describe("Authenticated customer read-only workflows", () => {
     await signInCustomer(page, "/products");
     await page.goto("/products");
 
-    const productLink = page.locator('a[href^="/products/"]').first();
-    await expect(productLink).toBeVisible({ timeout: 20000 });
-
-    const href = await productLink.getAttribute("href");
-    expect(href).toMatch(/^\/products\/[^/]+$/);
+    await expect(page.locator('a[href^="/products/"]').first()).toBeVisible({
+      timeout: 20000,
+    });
+    const href = await page.locator('a[href^="/products/"]').evaluateAll((anchors) =>
+      anchors
+        .map((anchor) => anchor.getAttribute("href"))
+        .find((value) => value && /^\/products\/[^/]+$/.test(value)),
+    );
+    expect(href, "Catalogue should expose at least one product detail link").toBeTruthy();
 
     const response = await page.goto(href!);
     expect(response, "Product details route returned no document response").not.toBeNull();
