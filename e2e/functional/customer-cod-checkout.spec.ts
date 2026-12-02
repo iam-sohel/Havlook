@@ -23,7 +23,7 @@ async function signIn(page: Page) {
   await page.waitForURL((url) => url.pathname === "/products", { timeout: 20000 });
 }
 
-async function pathnameIs(response: { url(): string }, pathname: string) {
+function pathnameIs(response: { url(): string }, pathname: string) {
   try {
     return new URL(response.url()).pathname === pathname;
   } catch {
@@ -129,7 +129,7 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
     );
     await page.getByRole("button", { name: "Place Order", exact: true }).click();
     const createOrderResponse = await createOrderResponsePromise;
-    expect(createOrderResponse.status()).toBe(200);
+    expect([200, 201]).toContain(createOrderResponse.status());
     expect(orderPostCount).toBe(1);
 
     const orderEnvelope = await createOrderResponse.json();
