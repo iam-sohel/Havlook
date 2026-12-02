@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Response } from "@playwright/test";
 
 const customerEmail = process.env.E2E_CUSTOMER_EMAIL;
 const customerPassword = process.env.E2E_CUSTOMER_PASSWORD;
@@ -121,7 +121,7 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
     );
     await addButton.click();
 
-    let addResponse;
+    let addResponse: Response;
     try {
       addResponse = await addResponsePromise;
     } catch {
