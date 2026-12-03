@@ -159,7 +159,7 @@ test.describe("Authenticated customer read-only workflows", () => {
 
     const ordersResponse = await waitForGet(
       page,
-      /^\/api\/orders\/my$/,
+      /^\/api\/v1\/orders\/my$/,
       () => page.goto("/account/orders"),
     );
     expect(ordersResponse.status()).toBe(200);
