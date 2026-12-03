@@ -120,14 +120,14 @@ function normaliseOrder(order: OrderResponseWire): OrderResponseWire {
 }
 
 const ENDPOINTS = {
-  create: "/api/orders",
-  list: "/api/orders/my",
-  byId: (id: number) => `/api/orders/${id}`,
+  create: "/api/v1/orders",
+  list: "/api/v1/orders/my",
+  byId: (id: number) => `/api/v1/orders/${id}`,
   byNumber: (orderNumber: string) =>
-    `/api/orders/number/${encodeURIComponent(orderNumber)}`,
+    `/api/v1/orders/number/${encodeURIComponent(orderNumber)}`,
   byStatus: (status: OrderStatus) =>
-    `/api/orders/my/status/${encodeURIComponent(status)}`,
-  cancel: (id: number) => `/api/orders/${id}/cancel`,
+    `/api/v1/orders/my/status/${encodeURIComponent(status)}`,
+  cancel: (id: number) => `/api/v1/orders/${id}/cancel`,
 } as const;
 
 /**
