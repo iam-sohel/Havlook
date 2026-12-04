@@ -124,6 +124,14 @@ const ENDPOINTS = {
 
 interface BackendProductPage {
   content: BackendProductDetailsDto[];
+  // Spring Page metadata may be serialized under data.page.
+  page?: {
+    totalElements?: number;
+    totalPages?: number;
+    number?: number;
+    size?: number;
+  };
+  // Keep root-level fields for compatibility with older response shapes.
   totalElements?: number;
   totalPages?: number;
   number?: number;
@@ -964,9 +972,11 @@ export async function listProducts(
         status: result.status,
         data: {
           content: payload.content,
-          totalElements: payload.totalElements,
-          totalPages: payload.totalPages,
-          size: payload.size,
+          totalElements:
+            payload.page?.totalElements ?? payload.totalElements,
+          totalPages:
+            payload.page?.totalPages ?? payload.totalPages,
+          size: payload.page?.size ?? payload.size,
         },
       };
     },
