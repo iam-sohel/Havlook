@@ -91,17 +91,21 @@ export default function Navbar() {
   const wishlistCount = wishlistItems.length;
 
   const navigateToSearch = () => {
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+    const trimmed = searchQuery.trim();
+    if (trimmed) {
+      router.push(`/search?q=${encodeURIComponent(trimmed)}`);
       setSearchQuery("");
-      setMobileMenuOpen(false);
+    } else {
+      router.push("/search");
     }
+    setMobileMenuOpen(false);
   };
 
   const handleSearchKey = (
     e: React.KeyboardEvent<HTMLInputElement>,
   ) => {
     if (e.key === "Enter") {
+      e.preventDefault();
       navigateToSearch();
     }
   };
@@ -241,7 +245,7 @@ export default function Navbar() {
             placeholder="Search for Products, Brands and More"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyPress={handleSearchKey}
+            onKeyDown={handleSearchKey}
             sx={searchFieldSx}
             slotProps={{
               input: {
@@ -456,7 +460,7 @@ export default function Navbar() {
             onChange={(e) =>
               setSearchQuery(e.target.value)
             }
-            onKeyPress={handleSearchKey}
+            onKeyDown={handleSearchKey}
             sx={searchFieldSx}
             slotProps={{
               input: {

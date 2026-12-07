@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -10,7 +11,7 @@ import {
 } from "@mui/material";
 import { formatPrice } from "@/utils/formatPrice";
 
-import { getProductImage } from "@/utils/productImages";
+import { getProductImage, PRODUCT_PLACEHOLDER } from "@/utils/productImages";
 import type { Product } from "@/types/product";
 
 interface Props {
@@ -45,6 +46,8 @@ export default function Hero({ product }: Props) {
     : 0;
 
   const image = getProductImage(product);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const resolvedImage = failedImage === image ? PRODUCT_PLACEHOLDER : image;
 
   return (
     <Box
@@ -91,6 +94,7 @@ export default function Hero({ product }: Props) {
         >
           <Typography
             variant="h5"
+            component="h1"
             sx={{
               fontWeight: 700,
               fontSize: {
@@ -214,7 +218,7 @@ export default function Hero({ product }: Props) {
           }}
         >
           <Image
-            src={image}
+            src={resolvedImage}
             alt={title}
             fill
             priority
@@ -222,6 +226,11 @@ export default function Hero({ product }: Props) {
             style={{
               objectFit: "contain",
               padding: "20px",
+            }}
+            onError={() => {
+              if (image !== PRODUCT_PLACEHOLDER) {
+                setFailedImage(image);
+              }
             }}
           />
         </Box>

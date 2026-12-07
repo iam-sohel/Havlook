@@ -8,7 +8,6 @@
  */
 
 import { apiRequest, type ApiResult } from "@/lib/api";
-import { dedupeProductsById, fetchAllPages } from "@/services/pagination";
 
 import type {
   Product,
@@ -43,7 +42,8 @@ export type {
 const ENDPOINTS = {
   /* ----------------------------- Catalogue ------------------------------ */
 
-  products: "/api/v1/products",
+  products: (page = 0, size = 10) =>
+    `/api/v1/products?page=${page}&size=${size}`,
 
   productById: (id: string | number) =>
     `/api/v1/products/${encodeURIComponent(String(id))}`,
@@ -65,8 +65,14 @@ const ENDPOINTS = {
     `/api/v1/products/search?keyword=${encodeURIComponent(keyword)}`,
   /* ------------------------------ Category ------------------------------- */
 
-  categoryProducts: (categoryId: string | number) =>
-    `/api/v1/products/category/${encodeURIComponent(String(categoryId))}`,
+  categoryProducts: (
+    categoryId: string | number,
+    page = 0,
+    size = 20,
+  ) =>
+    `/api/v1/products/category/${encodeURIComponent(
+      String(categoryId),
+    )}?page=${page}&size=${size}`,
 
   /* ---------------------------- Subcategory ------------------------------ */
 
@@ -124,6 +130,14 @@ const ENDPOINTS = {
 
 interface BackendProductPage {
   content: BackendProductDetailsDto[];
+  // Spring Data PageSerializationMode.VIA_DTO exposes metadata under "page".
+  page?: {
+    totalElements?: number;
+    totalPages?: number;
+    number?: number;
+    size?: number;
+  };
+  // Retain direct fields for older backend payloads.
   totalElements?: number;
   totalPages?: number;
   number?: number;
@@ -402,16 +416,26 @@ export async function getProductDetailsById(
 
 const ENRICH_CONCURRENCY = 3;
 
+function hasDetailedProductData(product: Product): boolean {
+  return (
+    Array.isArray(product.variants) &&
+    product.variants.length > 0 &&
+    (product.price > 0 || Boolean(product.image))
+  );
+}
+
 /**
  * Upgrade catalogue products with detailed product data.
  *
- * A failed details request does not remove
+ * Products that already include variant/detail data are preserved without
+ * issuing duplicate detail requests. A failed details request does not remove
  * the original product.
  */
 export async function enrichProductListWithDetails(
   products: Product[],
   options: {
     signal?: AbortSignal;
+    concurrency?: number;
   } = {},
 ): Promise<Product[]> {
   if (
@@ -424,32 +448,47 @@ export async function enrichProductListWithDetails(
   const {
     signal,
   } = options;
+  const concurrency = Math.min(
+    8,
+    Math.max(1, Math.floor(options.concurrency ?? ENRICH_CONCURRENCY)),
+  );
 
   const out: Product[] =
     new Array(products.length);
 
+  const pendingIndices: number[] = [];
+
+  products.forEach((product, index) => {
+    if (hasDetailedProductData(product)) {
+      out[index] = product;
+    } else {
+      pendingIndices.push(index);
+    }
+  });
+
   for (
     let i = 0;
-    i < products.length;
-    i += ENRICH_CONCURRENCY
+    i < pendingIndices.length;
+    i += concurrency
   ) {
     if (signal?.aborted) {
-      for (let remaining = i; remaining < products.length; remaining += 1) {
-        out[remaining] = products[remaining];
+      for (let j = i; j < pendingIndices.length; j += 1) {
+        const idx = pendingIndices[j];
+        out[idx] = products[idx];
       }
       break;
     }
 
-    const batch = products.slice(
+    const batchIndices = pendingIndices.slice(
       i,
-      i + ENRICH_CONCURRENCY,
+      i + concurrency,
     );
 
     const responses =
       await Promise.all(
-        batch.map((product) =>
+        batchIndices.map((idx) =>
           getProductDetailsById(
-            product.id,
+            products[idx].id,
             {
               signal,
             },
@@ -457,19 +496,20 @@ export async function enrichProductListWithDetails(
         ),
       );
 
-    batch.forEach(
-      (original, index) => {
+    batchIndices.forEach(
+      (productIndex, batchPos) => {
+        const original = products[productIndex];
         const upgraded =
-          responses[index];
+          responses[batchPos];
 
         if (
           upgraded &&
           upgraded.ok
         ) {
-          out[i + index] =
+          out[productIndex] =
             upgraded.data;
         } else {
-          out[i + index] =
+          out[productIndex] =
             original;
         }
       },
@@ -622,78 +662,35 @@ async function normalizeProductSummaryPage(
  * Response:
  * CommonResponseDto<Page<ProductResponse>>
  */
-async function fetchAllProductSummaryPages(
-  endpoint: string,
-  signal?: AbortSignal,
-): Promise<ApiResult<Product[]>> {
-  const pages = await fetchAllPages(
-    async (page, size) => {
-      const result =
-        await apiRequest<BackendProductSummaryPageResponse>(
-          `${endpoint}?page=${page}&size=${size}`,
-          {
-            method: "GET",
-            signal,
-          },
-        );
-
-      if (!result.ok) return result;
-
-      const payload = result.data?.data;
-      if (!payload || !Array.isArray(payload.content)) {
-        return {
-          ok: false as const,
-          status: 500,
-          message: "Product page payload is missing.",
-          errorCode: "PRODUCT_PAGE_INVALID_PAYLOAD",
-        };
-      }
-
-      return {
-        ok: true as const,
-        status: result.status,
-        data: {
-          content: payload.content,
-          totalElements:
-            payload.page?.totalElements ?? payload.totalElements,
-          totalPages:
-            payload.page?.totalPages ?? payload.totalPages,
-          size: payload.page?.size ?? payload.size,
-        },
-      };
-    },
-    { signal },
-  );
-
-  if (!pages.ok) return pages;
-
-  const products = pages.items
-    .map((dto) => {
-      try {
-        return normalizeBackendProduct(dto);
-      } catch {
-        return null;
-      }
-    })
-    .filter((product): product is Product => product !== null);
-
-  const uniqueProducts = dedupeProductsById(products);
-
-  return {
-    ok: true,
-    status: pages.status,
-    data: uniqueProducts,
-  };
-}
-
 export async function getProductsByCategory(
   categoryId: string | number,
-  signal?: AbortSignal,
+  signalOrOptions?:
+    | AbortSignal
+    | {
+        signal?: AbortSignal;
+        page?: number;
+        size?: number;
+      },
 ): Promise<ApiResult<Product[]>> {
-  return fetchAllProductSummaryPages(
-    ENDPOINTS.categoryProducts(categoryId),
-    signal,
-  );
+  const options =
+    signalOrOptions && "aborted" in signalOrOptions
+      ? { signal: signalOrOptions }
+      : signalOrOptions ?? {};
+
+  const result =
+    await apiRequest<BackendProductSummaryPageResponse>(
+      ENDPOINTS.categoryProducts(
+        categoryId,
+        options.page ?? 0,
+        options.size ?? 20,
+      ),
+      {
+        method: "GET",
+        signal: options.signal,
+      },
+    );
+
+  return normalizeProductSummaryPage(result);
 }
 
 /**
@@ -701,8 +698,9 @@ export async function getProductsByCategory(
  * 5 Electronics + 3 products from other categories.
  */
 export async function getFeaturedProducts(): Promise<Product[]> {
-  const ELECTRONICS_CATEGORY_IDS = [1, 8, 16];
-  const OTHER_CATEGORY_IDS = [3, 10, 14, 19, 23, 24];
+  // Current active backend catalog has one category: Electronics (ID 3).
+  const ELECTRONICS_CATEGORY_IDS = [3];
+  const OTHER_CATEGORY_IDS: number[] = [];
   const PAGE_SIZE = 20;
 
   const shuffle = <T,>(items: T[]): T[] => {
@@ -722,7 +720,7 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     try {
       const fetchPage = (page: number) =>
         apiRequest<BackendProductSummaryPageResponse>(
-          `${ENDPOINTS.categoryProducts(categoryId)}?page=${page}&size=${PAGE_SIZE}`,
+          ENDPOINTS.categoryProducts(categoryId, page, PAGE_SIZE),
           { method: "GET" },
         );
 
@@ -903,6 +901,12 @@ export type ListProductsResult =
   | {
       source: "backend";
       products: Product[];
+      page: {
+        number: number;
+        size: number;
+        totalPages: number;
+        totalElements: number;
+      };
     }
   | {
       source: "error";
@@ -912,92 +916,119 @@ export type ListProductsResult =
 
 interface ListProductsOptions {
   signal?: AbortSignal;
+  page?: number;
+  size?: number;
 }
 
 /**
- * Fetch the complete catalogue from Spring Boot.
+ * Fetch one bounded page of the Spring Boot catalogue.
  *
- * Backend response:
- *
- * {
- *   success: true,
- *   message: "Products fetched successfully",
- *   data: {
- *     content: [...]
- *   }
- *
- * }
- *
+ * The backend caps page size at 100. Returning pagination metadata lets
+ * storefront routes navigate the catalogue without loading every product.
  * There is NO mock fallback.
  */
 export async function listProducts(
   options: ListProductsOptions = {},
 ): Promise<ListProductsResult> {
   const { signal } = options;
+  const requestedPage =
+    Number.isSafeInteger(options.page) && (options.page ?? -1) >= 0
+      ? options.page ?? 0
+      : 0;
+  const requestedSize =
+    Number.isSafeInteger(options.size) && (options.size ?? 0) > 0
+      ? Math.min(options.size ?? 10, 100)
+      : 10;
 
-  const pages = await fetchAllPages(
-    async (page, size) => {
-      const result =
-        await apiRequest<BackendProductPageResponse>(
-          `${ENDPOINTS.products}?page=${page}&size=${size}`,
-          {
-            method: "GET",
-            signal,
-          },
-        );
+  const result =
+    await apiRequest<BackendProductPageResponse>(
+      ENDPOINTS.products(requestedPage, requestedSize),
+      {
+        method: "GET",
+        signal,
+      },
+    );
 
-      if (!result.ok) return result;
-
-      const payload = result.data?.data;
-      if (!payload || !Array.isArray(payload.content)) {
-        return {
-          ok: false as const,
-          status: 500,
-          message:
-            "Backend returned an unexpected product catalogue payload.",
-          errorCode: "PRODUCT_CATALOGUE_INVALID_PAYLOAD",
-        };
-      }
-
-      return {
-        ok: true as const,
-        status: result.status,
-        data: {
-          content: payload.content,
-          totalElements: payload.totalElements,
-          totalPages: payload.totalPages,
-          size: payload.size,
-        },
-      };
-    },
-    { signal },
-  );
-
-  if (!pages.ok) {
+  if (!result.ok) {
     return {
       source: "error",
-      message: pages.message,
-      errorCode: pages.errorCode,
+      message: result.message,
+      errorCode:
+        result.errorCode,
     };
   }
 
-  const products = pages.items
-    .map((dto) => {
-      try {
-        return normalizeBackendProductDetails(dto);
-      } catch {
-        return null;
-      }
-    })
-    .filter((product): product is Product => product !== null);
+  const page =
+    result.data?.data;
 
-  const uniqueProducts = Array.from(
-    new Map(products.map((product) => [String(product.id), product])).values(),
-  );
+  if (
+    !page ||
+    !Array.isArray(page.content)
+  ) {
+    return {
+      source: "error",
+      message:
+        "Backend returned an unexpected product catalogue payload.",
+      errorCode:
+        "PRODUCT_CATALOGUE_INVALID_PAYLOAD",
+    };
+  }
+
+  const debugCatalogueNormalization =
+    typeof window === "undefined" && options.size === 50;
+  const normalizationStartedAt = debugCatalogueNormalization
+    ? Date.now()
+    : 0;
+  const products =
+    page.content
+      .map((dto) => {
+        try {
+          return normalizeBackendProductDetails(
+            dto,
+          );
+        } catch {
+          return null;
+        }
+      })
+      .filter(
+        (
+          product,
+        ): product is Product =>
+          product !== null,
+      );
+
+  if (debugCatalogueNormalization) {
+    console.info("[HAVLOOK_CATALOGUE_NORMALIZE]", {
+      durationMs: Date.now() - normalizationStartedAt,
+      rawProductCount: page.content.length,
+      normalizedProductCount: products.length,
+      droppedProductCount: page.content.length - products.length,
+    });
+  }
+
+  const metadata = page.page ?? page;
 
   return {
     source: "backend",
-    products: uniqueProducts,
+    products,
+    page: {
+      number:
+        Number.isInteger(metadata.number) && (metadata.number ?? -1) >= 0
+          ? metadata.number ?? requestedPage
+          : requestedPage,
+      size:
+        Number.isInteger(metadata.size) && (metadata.size ?? 0) > 0
+          ? metadata.size ?? requestedSize
+          : requestedSize,
+      totalPages:
+        Number.isInteger(metadata.totalPages) && (metadata.totalPages ?? -1) >= 0
+          ? metadata.totalPages ?? 0
+          : 0,
+      totalElements:
+        Number.isInteger(metadata.totalElements) && (metadata.totalElements ?? -1) >= 0
+          ? metadata.totalElements ?? products.length
+          : -1,
+    },
   };
 }
 

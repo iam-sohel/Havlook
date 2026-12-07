@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ProductGrid from "@/components/products/ProductGrid";
@@ -6,13 +7,61 @@ import {
   Box,
   Breadcrumbs,
   Container,
+  Grid,
   Link as MuiLink,
   Paper,
+  Skeleton,
+  Stack,
   Typography,
 } from "@mui/material";
 import CategoryIcon from "@mui/icons-material/Category";
 
-export default function ProductsPage() {
+function ProductGridFallback() {
+  return (
+    <Grid container spacing={3} aria-label="Loading products">
+      {Array.from({ length: 8 }, (_, index) => (
+        <Grid
+          key={index}
+          size={{ xs: 6, sm: 6, md: 4, lg: 3 }}
+        >
+          <Stack
+            spacing={1.5}
+            sx={{
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 3,
+              overflow: "hidden",
+            }}
+          >
+            <Skeleton variant="rectangular" height={200} animation="wave" />
+            <Box sx={{ p: 2 }}>
+              <Skeleton variant="text" width="40%" height={16} />
+              <Skeleton variant="text" width="90%" height={24} />
+              <Skeleton variant="text" width="60%" height={20} />
+              <Skeleton variant="rounded" height={40} sx={{ mt: 1.5 }} />
+            </Box>
+          </Stack>
+        </Grid>
+      ))}
+    </Grid>
+  );
+}
+
+type ProductsPageProps = {
+  searchParams: Promise<{ page?: string | string[] }>;
+};
+
+export default async function ProductsPage({
+  searchParams,
+}: ProductsPageProps) {
+  const params = await searchParams;
+  const rawPage = Array.isArray(params.page) ? params.page[0] : params.page;
+  const parsedPage = Number(rawPage ?? "1");
+  const currentPage =
+    Number.isSafeInteger(parsedPage) && parsedPage > 0
+      ? parsedPage
+      : 1;
+
   return (
     <>
       <Header />
@@ -163,7 +212,9 @@ export default function ProductsPage() {
                     All Products
                   </Typography>
                 </Box>
-              <ProductGrid />
+              <Suspense fallback={<ProductGridFallback />}>
+                <ProductGrid page={currentPage - 1} pageSize={24} />
+              </Suspense>
               </Paper>
         </Container>
       </Box>

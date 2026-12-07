@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import {
@@ -81,9 +81,32 @@ export default function SearchPage() {
   );
 }
 
+function normalizeFacetValues(values: Array<string | null | undefined>): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+
+  for (const raw of values) {
+    if (typeof raw !== "string") continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (lower === "null" || lower === "undefined" || lower === "n/a") continue;
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    out.push(trimmed);
+  }
+
+  return out.sort((a, b) => a.localeCompare(b));
+}
+
 function SearchPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const query = searchParams.get("q") || "";
+  const categoryParam = searchParams.get("category");
+  const rawPageParam = Number(searchParams.get("page") ?? "1");
+  const urlPage =
+    Number.isInteger(rawPageParam) && rawPageParam > 0 ? rawPageParam : 1;
 
   const {
     catalog,
@@ -98,6 +121,7 @@ function SearchPageContent() {
     loading,
     error,
     search,
+    cancelSearch,
     setCategory,
     setBrand,
     setPriceRange,
@@ -111,14 +135,34 @@ function SearchPageContent() {
   const openFilters = () => setFiltersOpen(true);
   const closeFilters = () => setFiltersOpen(false);
 
+  const syncPageParam = useCallback(
+    (nextPage: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextPage <= 1) {
+        params.delete("page");
+      } else {
+        params.set("page", String(nextPage));
+      }
+      const nextSearch = params.toString();
+      router.replace(nextSearch ? `/search?${nextSearch}` : "/search", {
+        scroll: false,
+      });
+    },
+    [router, searchParams],
+  );
+
   /* ---------------------------------------------------------------------- */
   /* Derived values                                                          */
   /* ---------------------------------------------------------------------- */
 
   // Unique categories and brands, derived from the catalogue the backend
-  // returned — never hardcoded or capped.
-  const categories = [...new Set(catalog.map((product) => product.category))];
-  const brands = [... new Set(catalog.map((product) => product.brand))];
+  // returned — never hardcoded or capped. Filter out empty/nullish entries.
+  const categories = normalizeFacetValues(
+    catalog.map((product) => product.category),
+  );
+  const brands = normalizeFacetValues(
+    catalog.map((product) => product.brand),
+  );
 
   const itemsPerPage = 12;
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -135,12 +179,34 @@ function SearchPageContent() {
   /* Effects                                                                 */
   /* ---------------------------------------------------------------------- */
 
-  // Initialize search when page loads or query changes (existing behaviour).
+  // Initialize search when page loads or query/category changes; abort on unmount.
   useEffect(() => {
-    if (query) {
-      search(query);
+    if (query || categoryParam) {
+      const pageFromLocation = Number(
+        new URLSearchParams(window.location.search).get("page") ?? "1",
+      );
+      const initialPage =
+        Number.isInteger(pageFromLocation) && pageFromLocation > 0
+          ? pageFromLocation
+          : 1;
+
+      void search(query, {
+        initialCategory: categoryParam || null,
+        initialPage,
+      });
     }
-  }, [query, search]);
+
+    return () => {
+      cancelSearch();
+    };
+  }, [query, categoryParam, search, cancelSearch]);
+
+  // Keep store page synchronized with URL `?page=` (e.g. browser back/forward).
+  useEffect(() => {
+    if (!loading && totalPages > 0 && urlPage !== currentPage) {
+      setPage(urlPage);
+    }
+  }, [urlPage, totalPages, currentPage, loading, setPage]);
 
   // Results live in a paginated list — keep each page change at the top.
   useEffect(() => {
@@ -152,11 +218,42 @@ function SearchPageContent() {
   /* ---------------------------------------------------------------------- */
 
   const handleRetry = () => {
-    search(query);
+    void search(query, {
+      initialCategory: categoryParam || null,
+      initialPage: urlPage,
+    });
   };
 
   const handlePageChange = (_event: unknown, value: number) => {
     setPage(value);
+    syncPageParam(value);
+  };
+
+  const handleCategoryChange = (category: string | null) => {
+    setCategory(category);
+    if (urlPage !== 1) syncPageParam(1);
+  };
+
+  const handleBrandChange = (brand: string | null) => {
+    setBrand(brand);
+    if (urlPage !== 1) syncPageParam(1);
+  };
+
+  const handlePriceRangeChange = (min: number, max: number) => {
+    setPriceRange(min, max);
+    if (urlPage !== 1) syncPageParam(1);
+  };
+
+  const handleSortChange = (
+    nextSort: "relevance" | "price-low" | "price-high" | "rating" | "newest",
+  ) => {
+    setSortBy(nextSort);
+    if (urlPage !== 1) syncPageParam(1);
+  };
+
+  const handleClearFilters = () => {
+    clearFilters();
+    if (urlPage !== 1) syncPageParam(1);
   };
 
   /* ---------------------------------------------------------------------- */
@@ -247,8 +344,10 @@ function SearchPageContent() {
               {loading
                 ? "Finding products for you…"
                 : query
-                  ? `${formatCount(totalResults)} product${totalResults === 1 ? "" : "s"} found`
-                  : "Search by product name, brand or category."}
+                  ? `${formatCount(totalResults)} matching products returned. Search currently returns up to 50 matches.`
+                  : categoryParam
+                    ? `${formatCount(totalResults)} matches in the currently loaded catalogue sample.`
+                    : "Search by product name, brand or category."}
             </Typography>
           </Box>
 
@@ -265,10 +364,10 @@ function SearchPageContent() {
                 selectedCategory={selectedCategory}
                 selectedBrand={selectedBrand}
                 priceRange={priceRange}
-                onCategory={setCategory}
-                onBrand={setBrand}
-                onPriceRange={setPriceRange}
-                onClear={clearFilters}
+                onCategory={handleCategoryChange}
+                onBrand={handleBrandChange}
+                onPriceRange={handlePriceRangeChange}
+                onClear={handleClearFilters}
                 hasActiveFilters={hasActiveFilters}
                 loading={loading}
               />
@@ -350,7 +449,7 @@ function SearchPageContent() {
                     >
                       <Select
                         value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value)}
+                        onChange={(e) => handleSortChange(e.target.value)}
                         aria-label="Sort products"
                         startAdornment={
                           <SortIcon
@@ -392,7 +491,7 @@ function SearchPageContent() {
                       <Chip
                         size="small"
                         label={selectedCategory}
-                        onDelete={() => setCategory(null)}
+                        onDelete={() => handleCategoryChange(null)}
                         aria-label={`Clear category filter ${selectedCategory}`}
                         sx={activeChipSx}
                       />
@@ -401,7 +500,7 @@ function SearchPageContent() {
                       <Chip
                         size="small"
                         label={selectedBrand}
-                        onDelete={() => setBrand(null)}
+                        onDelete={() => handleBrandChange(null)}
                         aria-label={`Clear brand filter ${selectedBrand}`}
                         sx={activeChipSx}
                       />
@@ -411,7 +510,7 @@ function SearchPageContent() {
                       <Chip
                         size="small"
                         label={`${formatPrice(priceRange.min)} – ${formatPrice(priceRange.max)}`}
-                        onDelete={() => setPriceRange(PRICE_MIN, PRICE_MAX)}
+                        onDelete={() => handlePriceRangeChange(PRICE_MIN, PRICE_MAX)}
                         aria-label="Clear price filter"
                         sx={activeChipSx}
                       />
@@ -419,7 +518,7 @@ function SearchPageContent() {
                     <Button
                       size="small"
                       variant="text"
-                      onClick={clearFilters}
+                      onClick={handleClearFilters}
                       sx={{
                         fontWeight: 600,
                         fontSize: "0.75rem",
@@ -459,7 +558,7 @@ function SearchPageContent() {
               )}
 
               {/* No query — helpful entry point instead of a false "no results" */}
-              {!loading && !error && !query && (
+              {!loading && !error && !query && !categoryParam && (
                 <StatePanel
                   icon={<SearchIcon sx={{ fontSize: 40 }} />}
                   title="Start your search"
@@ -480,7 +579,7 @@ function SearchPageContent() {
               {/* Empty — a real search returned nothing */}
               {!loading &&
                 !error &&
-                query &&
+                (query || categoryParam) &&
                 paginatedResults.length === 0 && (
                   <StatePanel
                     icon={<SearchOffIcon sx={{ fontSize: 40 }} />}
@@ -492,7 +591,7 @@ function SearchPageContent() {
                           variant="contained"
                           disableElevation
                           startIcon={<ClearAllIcon />}
-                          onClick={clearFilters}
+                          onClick={handleClearFilters}
                           sx={{ borderRadius: 2, fontWeight: 700 }}
                         >
                           Clear all filters
@@ -588,10 +687,10 @@ function SearchPageContent() {
           selectedCategory={selectedCategory}
           selectedBrand={selectedBrand}
           priceRange={priceRange}
-          onCategory={setCategory}
-          onBrand={setBrand}
-          onPriceRange={setPriceRange}
-          onClear={clearFilters}
+          onCategory={handleCategoryChange}
+          onBrand={handleBrandChange}
+          onPriceRange={handlePriceRangeChange}
+          onClear={handleClearFilters}
           hasActiveFilters={hasActiveFilters}
           loading={loading}
         />

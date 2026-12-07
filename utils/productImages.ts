@@ -12,6 +12,8 @@
  * - No UI/layout changes are performed here.
  */
 
+import { normalizeProductImageUrl } from "./normalizeProductImage";
+
 export const PRODUCT_PLACEHOLDER = "/placeholders/product.svg";
 
 /**
@@ -52,7 +54,7 @@ export function getProductImage(
   if (
     isValidImageUrl(product.image)
   ) {
-    return product.image.trim();
+    return normalizeProductImageUrl(product.image.trim());
   }
 
   /**
@@ -77,7 +79,7 @@ export function getProductImage(
       typeof primary !== "string" &&
       isValidImageUrl(primary.url)
     ) {
-      return primary.url.trim();
+      return normalizeProductImageUrl(primary.url.trim());
     }
 
     /**
@@ -86,7 +88,7 @@ export function getProductImage(
     for (const image of product.images) {
       if (typeof image === "string") {
         if (isValidImageUrl(image)) {
-          return image.trim();
+          return normalizeProductImageUrl(image.trim());
         }
 
         continue;
@@ -95,7 +97,7 @@ export function getProductImage(
       if (
         isValidImageUrl(image.url)
       ) {
-        return image.url.trim();
+        return normalizeProductImageUrl(image.url.trim());
       }
     }
   }
@@ -116,7 +118,7 @@ export function resolveProductImage(
   image?: string | null,
 ): string {
   if (isValidImageUrl(image)) {
-    return image.trim();
+    return normalizeProductImageUrl(image.trim());
   }
 
   return PRODUCT_PLACEHOLDER;

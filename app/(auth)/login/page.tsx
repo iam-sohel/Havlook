@@ -270,10 +270,16 @@ function LoginPageContent() {
     }
   };
 
-  const formIsIncomplete =
+  const formHasValidationError =
       loginMethod === "email"
-          ? !email.trim() || !password
-          : !phone.trim() || !password;
+          ? Boolean(
+              validateLoginEmail(email) ||
+              validateLoginPassword(password),
+          )
+          : Boolean(
+              validatePhone(phone) ||
+              validateLoginPassword(password),
+          );
 
   return (
       <AuthCard
@@ -467,7 +473,7 @@ function LoginPageContent() {
                   size="large"
                   disabled={
                       loading ||
-                      formIsIncomplete
+                      formHasValidationError
                   }
               >
                 {loading

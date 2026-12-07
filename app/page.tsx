@@ -1,4 +1,5 @@
-﻿import { Box, Typography, Container } from "@mui/material";
+import { Suspense } from "react";
+import { Box, Button, Typography, Container, Skeleton } from "@mui/material";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -14,34 +15,29 @@ import { listProducts } from "@/services/productService";
 import type { Product } from "@/types/product";
 
 /**
- * HAVLOOK - Home page (Server Component).
- *
- * Backend is the single source of truth for product data.
- * Product details are already included in the catalogue response.
- * No additional product enrichment API calls are required.
+ * Loads backend catalogue data inside a Suspense boundary.
+ * Keeping this async work below the page shell allows Next.js to stream
+ * the header and category navigation before the catalogue request finishes.
  */
-export default async function HomePage() {
-  /* -------------------------- Fetch products ---------------------------- */
+async function HomepageCatalogueSections() {
+  const MOBILE_SUBCATEGORY_ID = 1;
 
-  // Fetch the full backend catalogue once. The catalogue response already
-  // contains the product fields used by homepage cards and sections; making
-  // separate featured/subcategory/detail requests here only multiplies SSR
-  // latency and can cause the edge page request to exceed its time budget.
-  const result = await listProducts();
+  // This timestamp is diagnostic-only server timing, not rendered UI state.
+  // eslint-disable-next-line react-hooks/purity -- intentional server-side timing measurement
+  const homepageStartedAt = Date.now();
+  const result = await listProducts({ size: 50 });
+  console.info("[HAVLOOK_HOME_TIMING] catalogue", {
+    // eslint-disable-next-line react-hooks/purity -- intentional server-side timing measurement
+    durationMs: Date.now() - homepageStartedAt,
+    source: result.source,
+    productCount: result.source === "backend" ? result.products.length : 0,
+  });
 
   const allProducts: Product[] =
     result.source === "backend" ? result.products : [];
 
   const hasProducts = allProducts.length > 0;
-
-  const explicitlyFeatured = allProducts.filter(
-    (product) => product.featured === true,
-  );
-  const featuredProducts = (
-    explicitlyFeatured.length > 0 ? explicitlyFeatured : allProducts
-  ).slice(0, 8);
-
-  /* ----------------------------- Hero subset ---------------------------- */
+  const featuredProducts = allProducts.slice(0, 5);
 
   const heroProduct =
     allProducts.find(
@@ -50,18 +46,7 @@ export default async function HomePage() {
         product.discount > 0,
     ) ?? allProducts[0];
 
-  /* --------------------------- Featured subset -------------------------- */
-
-
-  /* ----------------------------- Deals subset --------------------------- */
-
-  const MOBILE_SUBCATEGORY_ID = 1;
-  const mobileProducts = allProducts.filter(
-    (product) =>
-      Number(product.subCategoryId) === MOBILE_SUBCATEGORY_ID,
-  );
-
-  const dealProducts = mobileProducts
+  const dealProducts = allProducts
     .filter((product) => {
       const hasValidDiscount =
         typeof product.discount === "number" &&
@@ -72,9 +57,11 @@ export default async function HomePage() {
       const hasValidPrice =
         Number(product.originalPrice) > Number(product.price) &&
         product.price > 0;
+
       return (
         Number(product.subCategoryId) === MOBILE_SUBCATEGORY_ID &&
-        hasValidDiscount && hasValidPrice
+        hasValidDiscount &&
+        hasValidPrice
       );
     })
     .slice(0, 8)
@@ -82,8 +69,6 @@ export default async function HomePage() {
       ...product,
       offer: `${product.discount}% OFF`,
     }));
-
-  /* ------------------------ Electronics subset -------------------------- */
 
   const ELECTRONICS_CATEGORIES = new Set([
     "Mobiles",
@@ -103,13 +88,9 @@ export default async function HomePage() {
 
   const electronicsProducts = allProducts
     .filter((product) =>
-      electronicsCategoryKeys.has(
-        normalizeCategory(product.category),
-      ),
+      electronicsCategoryKeys.has(normalizeCategory(product.category)),
     )
     .slice(0, 8);
-
-  /* -------------------------- Fashion subset ---------------------------- */
 
   const FASHION_CATEGORIES = new Set([
     "Men's Fashion",
@@ -123,19 +104,92 @@ export default async function HomePage() {
 
   const fashionProducts = allProducts
     .filter((product) =>
-      fashionCategoryKeys.has(
-        normalizeCategory(product.category),
-      ),
+      fashionCategoryKeys.has(normalizeCategory(product.category)),
     )
     .slice(0, 8);
 
-  /* ------------------------------- Render -------------------------------- */
+  if (!hasProducts) {
+    return (
+      <Container maxWidth="xl" sx={{ py: 6 }}>
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 700, mb: 2 }}>
+          Products are temporarily unavailable
+        </Typography>
+        <Typography color="text.secondary" sx={{ mb: 3 }}>
+          We could not reach the product catalogue. Please try again in a moment.
+        </Typography>
+        <Button
+          href="/products"
+          variant="outlined"
+          sx={{ borderRadius: 2, fontWeight: 600 }}
+        >
+          Browse products
+        </Button>
+      </Container>
+    );
+  }
 
   return (
     <>
-      <Header />
+      {heroProduct ? <Hero product={heroProduct} /> : null}
+      <FeaturedProducts products={featuredProducts} />
+      <DealsSection products={dealProducts} />
+      <ElectronicsSection products={electronicsProducts} />
+      <FashionSection products={fashionProducts} />
+    </>
+  );
+}
 
+function HomepageCatalogueFallback() {
+  return (
+    <Box
+      role="status"
+      aria-label="Loading homepage products"
+      sx={{
+        px: { xs: 2, sm: 3, md: 5 },
+        pt: { xs: 2, md: 3 },
+        minHeight: { xs: 760, md: 680 },
+      }}
+    >
+      <Skeleton
+        variant="rounded"
+        height={260}
+        sx={{ borderRadius: 3, mb: 3 }}
+      />
+      <Skeleton variant="text" width="36%" height={38} sx={{ mb: 1 }} />
       <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gap: 2,
+        }}
+      >
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton
+            key={index}
+            variant="rounded"
+            sx={{
+              borderRadius: 2,
+              height: { xs: 190, sm: 220, md: 250 },
+            }}
+          />
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * HAVLOOK — Home page (Server Component).
+ *
+ * The shell streams immediately; only backend-dependent catalogue sections
+ * wait for the single batched catalogue request.
+ */
+export default function HomePage() {
+  return (
+    <>
+      <Header />
+      <Box
+        component="main"
         sx={{
           bgcolor: "background.default",
           pb: { xs: 2, sm: 3 },
@@ -144,7 +198,6 @@ export default async function HomePage() {
           overflowX: "hidden",
         }}
       >
-        {/* Categories */}
         <Box
           sx={{
             pt: { xs: 1, sm: 1.5 },
@@ -155,39 +208,12 @@ export default async function HomePage() {
           <CategoryBar />
         </Box>
 
- * Product details are already included in the catalogue response.
- * No additional product enrichment API calls are required.
-        {heroProduct ? (
-          <Hero product={heroProduct} />
-        ) : null}
-
-        {/* Homepage Sections */}
-        {hasProducts ? (
-          <>
-            <FeaturedProducts products={featuredProducts} />
-            <DealsSection products={dealProducts} />
-            <ElectronicsSection products={electronicsProducts} />
-            <FashionSection products={fashionProducts} />
-          </>
-        ) : (
-          <Container maxWidth="xl" sx={{ py: 6 }}>
-            <Typography
-              variant="h5"
-              sx={{ fontWeight: 700, mb: 2 }}
-            >
-              Products are temporarily unavailable
-            </Typography>
-
-            <Typography color="text.secondary">
-              We could not reach the product catalogue. Please
-              try again in a moment.
-            </Typography>
-          </Container>
-        )}
+        <Suspense fallback={<HomepageCatalogueFallback />}>
+          <HomepageCatalogueSections />
+        </Suspense>
 
         <Newsletter />
       </Box>
-
       <Footer />
     </>
   );

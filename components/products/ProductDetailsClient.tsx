@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { Box, Container, Grid } from "@mui/material";
 
@@ -20,6 +20,7 @@ import RelatedProducts from "./RelatedProducts";
 interface ProductDetailsClientProps {
   product: Product;
   related?: Product[];
+  relatedSection?: ReactNode;
 }
 
 /**
@@ -57,6 +58,7 @@ interface ProductDetailsClientProps {
 export default function ProductDetailsClient({
   product,
   related = [],
+  relatedSection,
 }: ProductDetailsClientProps) {
   const variantList = useMemo<ProductVariant[]>(
     () => product.variants ?? [],
@@ -178,7 +180,7 @@ export default function ProductDetailsClient({
           }
         />
 
-        <RelatedProducts related={related} />
+        {relatedSection ?? <RelatedProducts related={related} />}
       </Container>
     </Box>
   );

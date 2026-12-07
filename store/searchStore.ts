@@ -32,9 +32,8 @@ export interface SearchFilters {
 
 interface SearchStore extends SearchFilters {
   /**
-   * Complete dataset returned by the backend.
-   *
-   * Filtering is always performed against this collection.
+   * Bounded result set returned by the backend.
+   * Client-side filters operate only within this returned set.
    */
   catalog: Product[];
 
@@ -56,7 +55,16 @@ interface SearchStore extends SearchFilters {
     | "backend"
     | null;
 
-  search: (query: string) => Promise<void>;
+  search: (
+    query: string,
+    options?: {
+      signal?: AbortSignal;
+      initialCategory?: string | null;
+      initialPage?: number;
+    },
+  ) => Promise<void>;
+
+  cancelSearch: () => void;
 
   setCategory: (
     category: string | null,
@@ -81,6 +89,49 @@ interface SearchStore extends SearchFilters {
 }
 
 const ITEMS_PER_PAGE = 12;
+const DETAIL_CACHE_TTL_MS = 60_000;
+const DETAIL_CACHE_MAX_ENTRIES = 200;
+
+let activeSearchController: AbortController | null = null;
+const detailCache = new Map<string, { product: Product; cachedAt: number }>();
+
+function getCachedProductDetail(id: string | number): Product | null {
+  const key = String(id);
+  const entry = detailCache.get(key);
+  if (!entry) return null;
+
+  if (Date.now() - entry.cachedAt > DETAIL_CACHE_TTL_MS) {
+    detailCache.delete(key);
+    return null;
+  }
+
+  return entry.product;
+}
+
+function setCachedProductDetail(product: Product): void {
+  const key = String(product.id);
+  if (detailCache.size >= DETAIL_CACHE_MAX_ENTRIES && !detailCache.has(key)) {
+    const oldestKey = detailCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      detailCache.delete(oldestKey);
+    }
+  }
+  detailCache.set(key, { product, cachedAt: Date.now() });
+}
+
+function deduplicateProducts(products: Product[]): Product[] {
+  const seen = new Set<string>();
+  const unique: Product[] = [];
+
+  for (const product of products) {
+    const key = String(product.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(product);
+  }
+
+  return unique;
+}
 
 /* -------------------------------------------------------------------------- */
 /* Filtering                                                                  */
@@ -277,16 +328,45 @@ const useSearchStore =
     /* Search                                                                  */
     /* ---------------------------------------------------------------------- */
 
-    search: async (query) => {
+    cancelSearch: () => {
+      activeSearchController?.abort();
+      activeSearchController = null;
+      set({ loading: false });
+    },
+
+    search: async (query, options = {}) => {
+      activeSearchController?.abort();
+      const controller = new AbortController();
+      activeSearchController = controller;
+
+      const externalSignal = options.signal;
+      const onExternalAbort = () => controller.abort();
+      if (externalSignal) {
+        if (externalSignal.aborted) {
+          controller.abort();
+        } else {
+          externalSignal.addEventListener("abort", onExternalAbort, {
+            once: true,
+          });
+        }
+      }
+
+      const initialCategory =
+        options.initialCategory !== undefined
+          ? options.initialCategory
+          : get().selectedCategory;
+
       set({
         loading: true,
         error: null,
         query,
+        selectedCategory: initialCategory,
         currentPage: 1,
       });
 
       try {
         let products: Product[] = [];
+        let alreadyDetailed = false;
 
         /*
          * Real backend search when a keyword exists.
@@ -295,7 +375,12 @@ const useSearchStore =
           const response =
             await searchProducts(
               query,
+              controller.signal,
             );
+
+          if (controller.signal.aborted) {
+            return;
+          }
 
           if (!response.ok) {
             set({
@@ -312,14 +397,21 @@ const useSearchStore =
             return;
           }
 
-          products =
-            response.data;
+          products = deduplicateProducts(response.data);
         } else {
           /*
-           * Empty search = full catalogue.
+           * Empty query with a category filter uses one bounded catalogue page.
+           * It is intentionally not described as the complete catalogue.
            */
           const response =
-            await listProducts();
+            await listProducts({
+              size: 50,
+              signal: controller.signal,
+            });
+
+          if (controller.signal.aborted) {
+            return;
+          }
 
           if (
             response.source ===
@@ -339,22 +431,58 @@ const useSearchStore =
             return;
           }
 
-          products =
-            response.products;
+          products = deduplicateProducts(response.products);
+          alreadyDetailed = true;
+          for (const product of products) {
+            setCachedProductDetail(product);
+          }
         }
 
         /*
          * IMPORTANT:
          *
-         * Save the complete backend result as catalog.
-         * All subsequent UI filters operate against catalog,
-         * never against results.
+         * Save the bounded backend result as catalog.
+         * All subsequent UI filters operate against this returned set,
+         * never against the already-paginated results.
          */
 
-        // Enrich products with detail data (images, prices, ratings, etc.)
-        const enrichedProducts = query.trim()
-          ? await enrichProductListWithDetails(products)
-          : products;
+        let enrichedProducts: Product[];
+        if (alreadyDetailed) {
+          enrichedProducts = products;
+        } else {
+          const cachedById = new Map<string, Product>();
+          const uncached: Product[] = [];
+
+          for (const product of products) {
+            const cached = getCachedProductDetail(product.id);
+            if (cached) {
+              cachedById.set(String(product.id), cached);
+            } else {
+              uncached.push(product);
+            }
+          }
+
+          const freshlyEnriched =
+            uncached.length > 0
+              ? await enrichProductListWithDetails(uncached, {
+                  signal: controller.signal,
+                  concurrency: 6,
+                })
+              : [];
+
+          if (controller.signal.aborted) {
+            return;
+          }
+
+          for (const product of freshlyEnriched) {
+            setCachedProductDetail(product);
+            cachedById.set(String(product.id), product);
+          }
+
+          enrichedProducts = products.map(
+            (product) => cachedById.get(String(product.id)) ?? product,
+          );
+        }
 
         const nextState = get();
 
@@ -364,8 +492,15 @@ const useSearchStore =
             {
               ...nextState,
               query,
+              selectedCategory: initialCategory,
             },
           );
+
+        const requestedPage = options.initialPage ?? 1;
+        const resolvedPage =
+          calculated.totalPages > 0
+            ? Math.max(1, Math.min(requestedPage, calculated.totalPages))
+            : 1;
 
         set({
           loading: false,
@@ -387,11 +522,15 @@ const useSearchStore =
           totalPages:
             calculated.totalPages,
 
-          currentPage: 1,
+          currentPage: resolvedPage,
 
           query,
         });
       } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
         set({
           loading: false,
 
@@ -410,6 +549,14 @@ const useSearchStore =
 
           dataSource: null,
         });
+      } finally {
+        externalSignal?.removeEventListener("abort", onExternalAbort);
+        if (activeSearchController === controller) {
+          activeSearchController = null;
+          if (controller.signal.aborted) {
+            set({ loading: false });
+          }
+        }
       }
     },
 

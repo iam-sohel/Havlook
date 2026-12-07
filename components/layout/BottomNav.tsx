@@ -98,7 +98,7 @@ export default function BottomNav({ className }: BottomNavProps) {
         bottom: 0,
         left: 0,
         right: 0,
-        zIndex: 1300,
+        zIndex: (theme) => theme.zIndex.appBar,
         bgcolor: "background.paper",
         borderTop: "1px solid",
         borderColor: "divider",

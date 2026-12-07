@@ -371,21 +371,13 @@ export default function SignupPage() {
 
       case "email":
         setEmailError(
-            value
-                ? validateEmail(
-                    value as string,
-                )
-                : null,
+            validateEmail(value as string),
         );
         break;
 
       case "phone":
         setPhoneError(
-            value
-                ? validatePhone(
-                    value as string,
-                )
-                : null,
+            validatePhone(value as string),
         );
         break;
 
@@ -844,6 +836,7 @@ export default function SignupPage() {
               <Box
                   component="form"
                   onSubmit={handleSubmit}
+                  noValidate
               >
                 <Stack spacing={2}>
                   <TextField
@@ -938,7 +931,7 @@ export default function SignupPage() {
                         }}
                     >
                       <MenuItem value="email">Email</MenuItem>
-                      <MenuItem value="phone">Number</MenuItem>
+                      <MenuItem value="phone">Phone</MenuItem>
                     </Select>
                   </FormControl>
 
@@ -1002,8 +995,8 @@ export default function SignupPage() {
                         ) {
                           setConfirmError(
                               validateConfirmPassword(
-                                  e.target.value,
                                   confirmPassword,
+                                  e.target.value,
                               ),
                           );
                         }
@@ -1103,9 +1096,17 @@ export default function SignupPage() {
                       }
                       label={
                         <Typography variant="body2">
-                          I agree to the
-                          terms and
-                          conditions
+                          I agree to the{" "}
+                          <MuiLink
+                            component={Link}
+                            href="/terms"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(event) => event.stopPropagation()}
+                            sx={{ fontWeight: 600 }}
+                          >
+                            Terms &amp; Conditions
+                          </MuiLink>
                         </Typography>
                       }
                   />

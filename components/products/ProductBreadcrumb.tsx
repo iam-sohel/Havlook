@@ -25,9 +25,8 @@ interface ProductBreadcrumbProps {
  * easier to share.
  */
 export default function ProductBreadcrumb({ product }: ProductBreadcrumbProps) {
-  const categoryHref = `/search?category=${encodeURIComponent(
-    product.category,
-  )}`;
+  const categoryName = product.category?.trim() ?? "";
+  const categoryHref = `/search?category=${encodeURIComponent(categoryName)}`;
 
   return (
     <Breadcrumbs
@@ -68,18 +67,20 @@ export default function ProductBreadcrumb({ product }: ProductBreadcrumbProps) {
         </Typography>
       </Link>
 
-      <Link
-        href={categoryHref}
-        style={{ textDecoration: "none", color: "inherit" }}
-      >
-        <Typography
-          component="span"
-          color="primary"
-          sx={{ fontWeight: 600 }}
+      {categoryName ? (
+        <Link
+          href={categoryHref}
+          style={{ textDecoration: "none", color: "inherit" }}
         >
-          {product.category}
-        </Typography>
-      </Link>
+          <Typography
+            component="span"
+            color="primary"
+            sx={{ fontWeight: 600, textTransform: "capitalize" }}
+          >
+            {categoryName}
+          </Typography>
+        </Link>
+      ) : null}
 
       <Typography
         color="text.primary"

@@ -1,5 +1,5 @@
 /**
- * HAVLOOK — Public catalog service boundary.
+ * HAVLOOK â€” Public catalog service boundary.
  *
  * Read-only lookups used by the seller product form to populate
  * category / subcategory / brand selects. These are the existing public
@@ -56,7 +56,7 @@ function extractList<T>(payload: unknown): T[] {
 export async function listCategories(
   signal?: AbortSignal,
 ): Promise<ApiResult<Category[]>> {
-  const res = await apiRequest<unknown>("/api/v1/categories", {
+  const res = await apiRequest<unknown>("/api/v1/categories?page=0&size=100", {
     method: "GET",
     signal,
   });

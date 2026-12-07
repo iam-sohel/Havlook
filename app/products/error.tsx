@@ -20,7 +20,6 @@ import Footer from "@/components/layout/Footer";
  * catalogue. Provides a clear recovery path (retry + browse all).
  */
 export default function ProductsError({
-  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -39,8 +38,7 @@ export default function ProductsError({
             We couldn&apos;t load the catalogue
           </Typography>
           <Typography color="text.secondary">
-            {error?.message ||
-              "The Spring Boot backend is unreachable. Please try again in a moment."}
+            Our product catalogue is temporarily unavailable. Please try again in a moment.
           </Typography>
           <Box>
             <Button

@@ -1,5 +1,6 @@
 const DEFAULT_BASE_URL = "http://localhost:8080";
 const ANDROID_EMULATOR_BASE_URL = "http://10.0.2.2:8080";
+const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
 
 function resolveBaseUrl(): string {
   // Capacitor development server runs on the host and is opened
@@ -180,7 +181,7 @@ function notifyAuthFailure(status: number, payload: unknown): void {
  * refreshing the user's token in response to it can create request loops.
  */
 function isRefreshEligibleStatus(status: number): boolean {
-  return status === 401 || status === 403;
+  return status === 401;
 }
 
 /* ──────────────────────────────────────────────────────────────────────
@@ -211,12 +212,42 @@ export async function apiRequest<T>(
 
   const finalHeaders: Record<string, string> = {
     Accept: "application/json",
-    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(body !== undefined && !isFormData
+      ? { "Content-Type": "application/json" }
+      : {}),
     ...headers,
   };
   if (resolvedToken) finalHeaders["Authorization"] = `Bearer ${resolvedToken}`;
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId =
+    method === "GET"
+      ? setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, DEFAULT_REQUEST_TIMEOUT_MS)
+      : null;
+
+  const clearRequestTimeout = () => {
+    if (timeoutId !== null) clearTimeout(timeoutId);
+  };
+
+  const onCallerAbort = () => {
+    controller.abort();
+  };
+
+  if (signal) {
+    if (signal.aborted) {
+      clearRequestTimeout();
+      controller.abort();
+    } else {
+      signal.addEventListener("abort", onCallerAbort, { once: true });
+    }
+  }
+
   let response: Response;
+  const catalogueRequestStartedAt = debugCatalogue ? Date.now() : 0;
   try {
     response = await fetch(url, {
       method,
@@ -227,26 +258,34 @@ export async function apiRequest<T>(
           : isFormData
             ? (body as FormData)
             : JSON.stringify(body),
-      signal,
+      signal: controller.signal,
       credentials: "omit",
       cache: "no-store",
     });
   } catch (networkError) {
+    clearRequestTimeout();
+    signal?.removeEventListener("abort", onCallerAbort);
+
     if (debugCatalogue) {
       console.error("[HAVLOOK_CATALOGUE_FETCH_ERROR]", {
         url: url.split("?")[0],
         message: networkError instanceof Error ? networkError.message : "Unknown network error",
         name: networkError instanceof Error ? networkError.name : "UnknownError",
+        timedOut,
       });
     }
 
     return {
       ok: false,
       status: 0,
-      message:
-        networkError instanceof Error
-          ? networkError.message
-          : "Network error. Please try again.",
+      message: timedOut
+        ? "Request timed out. Please try again."
+        : signal?.aborted
+          ? "Request was cancelled."
+          : networkError instanceof Error
+            ? networkError.message
+            : "Network error. Please try again.",
+      ...(timedOut ? { errorCode: "REQUEST_TIMEOUT" } : {}),
     };
   }
 
@@ -254,6 +293,7 @@ export async function apiRequest<T>(
     console.log("[HAVLOOK_CATALOGUE_HTTP]", {
       url: url.split("?")[0],
       status: response.status,
+      fetchDurationMs: Date.now() - catalogueRequestStartedAt,
       contentType: response.headers.get("content-type"),
       cfRay: response.headers.get("cf-ray"),
       redirected: response.redirected,
@@ -262,25 +302,45 @@ export async function apiRequest<T>(
 
   // 204 No Content etc — treat as success with undefined data
   if (response.status === 204) {
+    clearRequestTimeout();
+    signal?.removeEventListener("abort", onCallerAbort);
     return { ok: true, status: 204, data: undefined as T };
   }
 
   let payload: unknown = null;
+  const catalogueBodyStartedAt = debugCatalogue ? Date.now() : 0;
   const contentType = response.headers.get("content-type") ?? "";
-  if (contentType.includes("application/json")) {
-    try {
-      payload = await response.json();
-    } catch (parseError) {
-      if (debugCatalogue) {
-        console.error("[HAVLOOK_CATALOGUE_JSON_ERROR]", {
-          name: parseError instanceof Error ? parseError.name : "UnknownError",
-        });
+  try {
+    if (contentType.includes("application/json")) {
+      try {
+        payload = await response.json();
+      } catch (parseError) {
+        if (timedOut) {
+          return {
+            ok: false,
+            status: 0,
+            message: "Request timed out. Please try again.",
+            errorCode: "REQUEST_TIMEOUT",
+          };
+        }
+        if (debugCatalogue) {
+          console.error("[HAVLOOK_CATALOGUE_JSON_ERROR]", {
+            name: parseError instanceof Error ? parseError.name : "UnknownError",
+          });
+        }
+        payload = null;
       }
-      payload = null;
     }
+  } finally {
+    clearRequestTimeout();
+    signal?.removeEventListener("abort", onCallerAbort);
   }
 
   if (debugCatalogue) {
+    console.log("[HAVLOOK_CATALOGUE_BODY]", {
+      jsonParseDurationMs: Date.now() - catalogueBodyStartedAt,
+      totalRequestDurationMs: Date.now() - catalogueRequestStartedAt,
+    });
     const envelope = payload as {
       success?: boolean;
       data?: { content?: unknown[] };
@@ -355,7 +415,7 @@ export async function apiRequest<T>(
   if (
     authHeaderWasSent &&
     !options.skipAuthRefresh &&
-    (response.status === 401 || response.status === 403)
+    (response.status === 401)
   ) {
     notifyAuthFailure(response.status, payload);
   }

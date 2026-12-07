@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import Header from "@/components/layout/Header";
@@ -7,7 +9,12 @@ import CategoryProductGrid from "@/components/products/CategoryProductGrid";
 import {
   Alert,
   Box,
+  Breadcrumbs,
+  Button,
   Container,
+  Grid,
+  Skeleton,
+  Stack,
   Typography,
 } from "@mui/material";
 
@@ -67,40 +74,69 @@ function EmptyProducts() {
   );
 }
 
-export default async function CategoryPage(props: PageProps) {
-  const { slug } = await props.params;
-
-  const storefrontCategory = categories.find(
-    (item) => item.slug === slug,
+function CategoryUnavailable({ title }: { title: string }) {
+  return (
+    <Box sx={{ py: 3 }}>
+      <Alert severity="warning" sx={{ mb: 3 }}>
+        {title} products are temporarily unavailable. Please try again in a moment.
+      </Alert>
+      <Button
+        href="/products"
+        variant="outlined"
+        sx={{ borderRadius: 2, fontWeight: 600 }}
+      >
+        Browse all products
+      </Button>
+    </Box>
   );
+}
 
-  if (!storefrontCategory) {
-    notFound();
-  }
+function CategoryProductsSkeleton() {
+  return (
+    <Grid container spacing={3} aria-label="Loading category products">
+      {Array.from({ length: 8 }, (_, index) => (
+        <Grid key={index} size={{ xs: 6, sm: 6, md: 4, lg: 3 }}>
+          <Stack
+            spacing={1.5}
+            sx={{
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 3,
+              overflow: "hidden",
+            }}
+          >
+            <Skeleton variant="rectangular" height={200} animation="wave" />
+            <Box sx={{ p: 2 }}>
+              <Skeleton variant="text" width="40%" height={16} />
+              <Skeleton variant="text" width="90%" height={24} />
+              <Skeleton variant="text" width="60%" height={20} />
+              <Skeleton variant="rounded" height={40} sx={{ mt: 1.5 }} />
+            </Box>
+          </Stack>
+        </Grid>
+      ))}
+    </Grid>
+  );
+}
 
+async function CategoryProductsContent({
+  slug,
+  title,
+}: {
+  slug: string;
+  title: string;
+}) {
   // Resolve the storefront category to actual backend category IDs.
   const categoryResult = await listCategories();
 
   if (!categoryResult.ok) {
-    return (
-      <>
-        <Header />
-
-        <Container maxWidth="xl" sx={{ py: 6 }}>
-          <Alert severity="error">
-            Failed to load backend categories: {categoryResult.message}
-          </Alert>
-        </Container>
-
-        <Footer />
-      </>
-    );
+    return <CategoryUnavailable title={title} />;
   }
 
   const allowedNames = new Set(
     (
       BACKEND_CATEGORY_NAMES[slug] ??
-      [storefrontCategory.title]
+      [title]
     ).map(normalizeName),
   );
 
@@ -110,19 +146,20 @@ export default async function CategoryPage(props: PageProps) {
       item.status?.toUpperCase() !== "INACTIVE",
   );
 
-  // Load products using backend category IDs rather than blank category names.
+  // Load up to 12 products per matching backend category (matching the 12-item page cap)
+  // to keep Worker payload and CPU overhead bounded.
   const categoryResults = await Promise.all(
     backendCategories.map((item) =>
-      getProductsByCategory(item.id),
+      getProductsByCategory(item.id, { page: 0, size: 12 }),
     ),
   );
 
   const productsById = new Map<string, Product>();
-  let firstRequestError: string | undefined;
+  let hadRequestError = false;
 
   for (const result of categoryResults) {
     if (!result.ok) {
-      firstRequestError ??= result.message;
+      hadRequestError = true;
       continue;
     }
 
@@ -136,33 +173,77 @@ export default async function CategoryPage(props: PageProps) {
   if (
     backendCategories.length > 0 &&
     productSummaries.length === 0 &&
-    firstRequestError
+    hadRequestError
   ) {
-    return (
-      <>
-        <Header />
-
-        <Container maxWidth="xl" sx={{ py: 6 }}>
-          <Alert severity="error">
-            Failed to load category products: {firstRequestError}
-          </Alert>
-        </Container>
-
-        <Footer />
-      </>
-    );
+    return <CategoryUnavailable title={title} />;
   }
 
-  // Category cards load complete details lazily when approaching the viewport.
-  const visibleProducts = productSummaries;
+  // Keep the server response bounded; card details load lazily near the viewport.
+  const visibleProducts = productSummaries.slice(0, 12);
+
+  return visibleProducts.length > 0 ? (
+    <CategoryProductGrid products={visibleProducts} />
+  ) : (
+    <EmptyProducts />
+  );
+}
+
+export default async function CategoryPage(props: PageProps) {
+  const { slug } = await props.params;
+
+  const storefrontCategory = categories.find(
+    (item) => item.slug === slug,
+  );
+
+  if (!storefrontCategory) {
+    notFound();
+  }
 
   return (
     <>
       <Header />
 
       <Container maxWidth="xl" sx={{ py: 6 }}>
+        <Breadcrumbs
+          separator="/"
+          aria-label="Breadcrumb"
+          sx={{ mb: 2.5, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5 }}
+        >
+          <Link
+            href="/"
+            style={{
+              fontSize: "0.8125rem",
+              fontWeight: 500,
+              color: "inherit",
+              textDecoration: "none",
+            }}
+          >
+            Home
+          </Link>
+          <Link
+            href="/products"
+            style={{
+              fontSize: "0.8125rem",
+              fontWeight: 500,
+              color: "inherit",
+              textDecoration: "none",
+            }}
+          >
+            Products
+          </Link>
+          <Typography
+            sx={{
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+              color: "text.primary",
+            }}
+          >
+            {storefrontCategory.title}
+          </Typography>
+        </Breadcrumbs>
+
         <Box sx={{ mb: 4 }}>
-          <Typography variant="h4" sx={{ fontWeight: 700 }}>
+          <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
             {storefrontCategory.title}
           </Typography>
 
@@ -171,17 +252,12 @@ export default async function CategoryPage(props: PageProps) {
           </Typography>
         </Box>
 
-        {firstRequestError && visibleProducts.length > 0 && (
-          <Alert severity="warning" sx={{ mb: 3 }}>
-            Some products could not be loaded: {firstRequestError}
-          </Alert>
-        )}
-
-        {visibleProducts.length > 0 ? (
-          <CategoryProductGrid products={visibleProducts} />
-        ) : (
-          <EmptyProducts />
-        )}
+        <Suspense fallback={<CategoryProductsSkeleton />}>
+          <CategoryProductsContent
+            slug={slug}
+            title={storefrontCategory.title}
+          />
+        </Suspense>
       </Container>
 
       <Footer />

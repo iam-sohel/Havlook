@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import BrandLogo from "@/components/layout/BrandLogo";
 
-import { Box, Card, CardContent, Container, Stack, Typography } from "@mui/material";
+import { Box, Card, CardContent, Container, Link as MuiLink, Stack, Typography } from "@mui/material";
 
 /**
  * HAVLOOK — AuthCard
@@ -61,8 +62,14 @@ export default function AuthCard({ title, subtitle, children, footer }: AuthCard
             <Stack spacing={3}>
               {/* Brand mark — links home, mirrors the navbar logo behavior */}
               <Box sx={{ display: "flex", justifyContent: "center" }}>
-  <BrandLogo fontSize="1.25rem" />
-</Box>
+                <Link
+                  href="/"
+                  aria-label="Go to HavLook home"
+                  style={{ display: "inline-flex", textDecoration: "none" }}
+                >
+                  <BrandLogo fontSize="1.25rem" />
+                </Link>
+              </Box>
 
               <Stack spacing={1}>
                 <Typography
@@ -103,6 +110,19 @@ export default function AuthCard({ title, subtitle, children, footer }: AuthCard
                   {footer}
                 </Box>
               ) : null}
+
+              <Box sx={{ textAlign: "center" }}>
+                <MuiLink
+                  component={Link}
+                  href="/"
+                  underline="hover"
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ fontWeight: 500 }}
+                >
+                  Back to HavLook store
+                </MuiLink>
+              </Box>
             </Stack>
           </CardContent>
         </Card>
