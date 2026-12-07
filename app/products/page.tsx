@@ -16,14 +16,15 @@ import {
 } from "@mui/material";
 import CategoryIcon from "@mui/icons-material/Category";
 
+type ProductsPageProps = {
+  searchParams: Promise<{ page?: string | string[] }>;
+};
+
 function ProductGridFallback() {
   return (
     <Grid container spacing={3} aria-label="Loading products">
       {Array.from({ length: 8 }, (_, index) => (
-        <Grid
-          key={index}
-          size={{ xs: 6, sm: 6, md: 4, lg: 3 }}
-        >
+        <Grid key={index} size={{ xs: 6, sm: 6, md: 4, lg: 3 }}>
           <Stack
             spacing={1.5}
             sx={{
@@ -47,16 +48,21 @@ function ProductGridFallback() {
   );
 }
 
-export default function ProductsPage() {
+export default async function ProductsPage({
+  searchParams,
+}: ProductsPageProps) {
+  const params = await searchParams;
+  const rawPage = Array.isArray(params.page) ? params.page[0] : params.page;
+  const parsedPage = rawPage ? Number(rawPage) : 1;
+  const page =
+    Number.isSafeInteger(parsedPage) && parsedPage > 0
+      ? parsedPage
+      : 1;
+
   return (
     <>
       <Header />
 
-      {/* ============================================================
-          PAGE CANVAS
-          Warm cream page background consistent with the modernized
-          HavLook homepage. ProductGrid itself is left untouched.
-          ============================================================ */}
       <Box
         sx={{
           bgcolor: "background.default",
@@ -64,17 +70,7 @@ export default function ProductsPage() {
           py: { xs: 4, md: 6 },
         }}
       >
-        {/* ============================================================
-            LAYOUT CONTAINER
-            Slightly wider than the homepage content columns on desktop so
-            the catalogue reads as a first-class page rather than a narrow
-            sub-section, while still keeping comfortable mobile padding.
-            ============================================================ */}
         <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 2.5, md: 3 } }}>
-          {/* ----------------------------------------
-              BREADCRUMB
-              Home / Products — subtle, responsive, semantic.
-              ============================================================ */}
           <Breadcrumbs
             separator="/"
             sx={{
@@ -112,11 +108,6 @@ export default function ProductsPage() {
             </Typography>
           </Breadcrumbs>
 
-          {/* ----------------------------------------
-              CATALOGUE HEADER
-              Products — matches the homepage section-heading weight without
-              importing the non-navigating SectionTitle component.
-              ============================================================ */}
           <Box sx={{ mb: { xs: 3, md: 4 }, maxWidth: 720 }}>
             <Typography
               variant="h3"
@@ -153,55 +144,53 @@ export default function ProductsPage() {
             </Typography>
           </Box>
 
-{/* ----------------------------------------
-              PRODUCT GRID SURFACE WITH TOOLBAR
-              Wraps ProductGrid in a white surface card with a polished
-              toolbar: catalogue context on the left.
-              ============================================================ */}
-              <Paper
-                elevation={0}
+          <Paper
+            elevation={0}
+            sx={{
+              borderRadius: 3,
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.paper",
+              boxShadow: 1,
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                color: "text.secondary",
+                fontSize: "0.8125rem",
+                fontWeight: 500,
+                px: { xs: 2, md: 3 },
+                pt: { xs: 2, md: 3 },
+                pb: 1,
+              }}
+            >
+              <CategoryIcon
                 sx={{
-                  borderRadius: 3,
-                  border: "1px solid",
-                  borderColor: "divider",
-                  bgcolor: "background.paper",
-                  boxShadow: 1,
+                  fontSize: 16,
+                  color: "primary.main",
+                  flexShrink: 0,
+                }}
+              />
+
+              <Typography
+                component="span"
+                sx={{
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                 }}
               >
-                {/* Catalogue context */}
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                    color: "text.secondary",
-                    fontSize: "0.8125rem",
-                    fontWeight: 500,
-                  }}
-                >
-                  <CategoryIcon
-                    sx={{
-                      fontSize: 16,
-                      color: "primary.main",
-                      flexShrink: 0,
-                    }}
-                  />
+                All Products
+              </Typography>
+            </Box>
 
-                  <Typography
-                    component="span"
-                    sx={{
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    All Products
-                  </Typography>
-                </Box>
-              <Suspense fallback={<ProductGridFallback />}>
-                <ProductGrid />
-              </Suspense>
-              </Paper>
+            <Suspense fallback={<ProductGridFallback />}>
+              <ProductGrid page={page} />
+            </Suspense>
+          </Paper>
         </Container>
       </Box>
 
