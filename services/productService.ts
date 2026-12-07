@@ -130,6 +130,14 @@ const ENDPOINTS = {
 
 interface BackendProductPage {
   content: BackendProductDetailsDto[];
+  // Spring Data PageSerializationMode.VIA_DTO exposes metadata under "page".
+  page?: {
+    totalElements?: number;
+    totalPages?: number;
+    number?: number;
+    size?: number;
+  };
+  // Retain direct fields for older backend payloads.
   totalElements?: number;
   totalPages?: number;
   number?: number;
@@ -998,25 +1006,27 @@ export async function listProducts(
     });
   }
 
+  const metadata = page.page ?? page;
+
   return {
     source: "backend",
     products,
     page: {
       number:
-        Number.isInteger(page.number) && (page.number ?? -1) >= 0
-          ? page.number ?? requestedPage
+        Number.isInteger(metadata.number) && (metadata.number ?? -1) >= 0
+          ? metadata.number ?? requestedPage
           : requestedPage,
       size:
-        Number.isInteger(page.size) && (page.size ?? 0) > 0
-          ? page.size ?? requestedSize
+        Number.isInteger(metadata.size) && (metadata.size ?? 0) > 0
+          ? metadata.size ?? requestedSize
           : requestedSize,
       totalPages:
-        Number.isInteger(page.totalPages) && (page.totalPages ?? -1) >= 0
-          ? page.totalPages ?? 1
+        Number.isInteger(metadata.totalPages) && (metadata.totalPages ?? -1) >= 0
+          ? metadata.totalPages ?? 1
           : 1,
       totalElements:
-        Number.isInteger(page.totalElements) && (page.totalElements ?? -1) >= 0
-          ? page.totalElements ?? products.length
+        Number.isInteger(metadata.totalElements) && (metadata.totalElements ?? -1) >= 0
+          ? metadata.totalElements ?? products.length
           : products.length,
     },
   };
