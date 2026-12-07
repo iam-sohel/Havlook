@@ -35,19 +35,22 @@ export interface RequireAuthState {
   authed: boolean;
 }
 
-export function useRequireAuth(returnPath: string): RequireAuthState {
+export function useRequireAuth(
+  returnPath: string,
+  redirectOnUnauthenticated = true,
+): RequireAuthState {
   const router = useRouter();
   const token = useAuthStore((s) => s.token);
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
 
   useEffect(() => {
     // Only redirect once we actually know the auth state.
-    if (hasHydrated && !token) {
+    if (redirectOnUnauthenticated && hasHydrated && !token) {
       router.replace(
         `/login?reason=login-required&return=${encodeURIComponent(returnPath)}`,
       );
     }
-  }, [hasHydrated, token, router, returnPath]);
+  }, [hasHydrated, token, router, returnPath, redirectOnUnauthenticated]);
 
   return {
     checking: !hasHydrated,
