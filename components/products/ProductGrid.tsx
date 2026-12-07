@@ -73,13 +73,12 @@ export default async function ProductGrid({
   }
 
   const firstItem =
-    list.page.totalElements === 0
+    products.length === 0
       ? 0
       : list.page.number * list.page.size + 1;
-  const lastItem = Math.min(
-    list.page.number * list.page.size + products.length,
-    list.page.totalElements,
-  );
+  const lastItem =
+    list.page.number * list.page.size + products.length;
+  const hasTotalElements = list.page.totalElements >= 0;
 
   return (
     <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 } }}>
@@ -94,9 +93,11 @@ export default async function ProductGrid({
         }}
       >
         <Typography variant="body2" color="text.secondary" aria-live="polite">
-          {list.page.totalElements > 0
-            ? `Showing ${firstItem}–${lastItem} of ${list.page.totalElements} products`
-            : "No products are currently available."}
+          {products.length === 0
+            ? "No products are currently available."
+            : hasTotalElements
+              ? `Showing ${firstItem}–${Math.min(lastItem, list.page.totalElements)} of ${list.page.totalElements} products`
+              : `Showing ${firstItem}–${lastItem} products`}
         </Typography>
       </Box>
 
