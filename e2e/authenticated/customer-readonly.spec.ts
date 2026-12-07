@@ -96,6 +96,17 @@ test.describe("Authenticated customer read-only workflows", () => {
     await expect(page.getByRole("button", { name: "Edit personal details" })).toBeVisible();
   });
 
+
+  test("customer logout from account returns to the homepage", async ({ page }) => {
+    await signInCustomer(page, "/account");
+
+    await page.getByRole("button", { name: "Sign out of HavLook" }).click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
+
+    expect(new URL(page.url()).search).toBe("");
+    await expect(page.getByRole("heading", { name: /welcome|shop/i }).first()).toBeVisible();
+  });
+
   test("customer address book loads without changing saved addresses", async ({ page }) => {
     await signInCustomer(page, "/account/addresses");
 
