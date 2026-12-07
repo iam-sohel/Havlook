@@ -446,6 +446,34 @@ const useSearchStore =
          * never against the already-paginated results.
          */
 
+        // Publish the real search response immediately. Product detail enrichment
+        // is an enhancement for cards, not a prerequisite for showing search hits.
+        // This keeps the first result paint independent of slower per-product
+        // /details requests while retaining the existing real-data enrichment flow.
+        const summaryState = get();
+        const summaryCalculated = calculateResults(products, {
+          ...summaryState,
+          query,
+          selectedCategory: initialCategory,
+        });
+        const initialRequestedPage = options.initialPage ?? 1;
+        const initialResolvedPage =
+          summaryCalculated.totalPages > 0
+            ? Math.max(1, Math.min(initialRequestedPage, summaryCalculated.totalPages))
+            : 1;
+
+        set({
+          loading: false,
+          error: null,
+          dataSource: "backend",
+          catalog: products,
+          results: summaryCalculated.results,
+          totalResults: summaryCalculated.totalResults,
+          totalPages: summaryCalculated.totalPages,
+          currentPage: initialResolvedPage,
+          query,
+        });
+
         let enrichedProducts: Product[];
         if (alreadyDetailed) {
           enrichedProducts = products;
@@ -462,13 +490,19 @@ const useSearchStore =
             }
           }
 
-          const freshlyEnriched =
-            uncached.length > 0
-              ? await enrichProductListWithDetails(uncached, {
-                  signal: controller.signal,
-                  concurrency: 6,
-                })
-              : [];
+          let freshlyEnriched: Product[] = [];
+          if (uncached.length > 0) {
+            try {
+              freshlyEnriched = await enrichProductListWithDetails(uncached, {
+                signal: controller.signal,
+                concurrency: 6,
+              });
+            } catch {
+              // Search summaries are already visible; an enrichment failure
+              // must not replace valid search results with an error state.
+              freshlyEnriched = uncached;
+            }
+          }
 
           if (controller.signal.aborted) {
             return;
@@ -486,20 +520,12 @@ const useSearchStore =
 
         const nextState = get();
 
-        const calculated =
-          calculateResults(
-            enrichedProducts,
-            {
-              ...nextState,
-              query,
-              selectedCategory: initialCategory,
-            },
-          );
+        const calculated = calculateResults(enrichedProducts, nextState);
 
-        const requestedPage = options.initialPage ?? 1;
+        // Preserve filter/page interactions made while detail enrichment ran.
         const resolvedPage =
           calculated.totalPages > 0
-            ? Math.max(1, Math.min(requestedPage, calculated.totalPages))
+            ? Math.max(1, Math.min(nextState.currentPage, calculated.totalPages))
             : 1;
 
         set({
