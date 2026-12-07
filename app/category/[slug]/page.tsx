@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import ClientProductGrid from "@/components/products/ClientProductGrid";
+import CategoryProductGrid from "@/components/products/CategoryProductGrid";
 
 import {
   Alert,
@@ -24,7 +24,6 @@ import { listCategories } from "@/services/catalogService";
 
 import {
   getProductsByCategory,
-  enrichProductListWithDetails,
   type Product,
 } from "@/services/productService";
 
@@ -179,14 +178,11 @@ async function CategoryProductsContent({
     return <CategoryUnavailable title={title} />;
   }
 
-  // Limit detail requests to avoid overwhelming the backend or Worker subrequest limits.
-  const enrichedProducts = await enrichProductListWithDetails(
-    productSummaries.slice(0, 12),
-    { concurrency: 6 },
-  );
+  // Keep the server response bounded; card details load lazily near the viewport.
+  const visibleProducts = productSummaries.slice(0, 12);
 
-  return enrichedProducts.length > 0 ? (
-    <ClientProductGrid products={enrichedProducts} />
+  return visibleProducts.length > 0 ? (
+    <CategoryProductGrid products={visibleProducts} />
   ) : (
     <EmptyProducts />
   );
