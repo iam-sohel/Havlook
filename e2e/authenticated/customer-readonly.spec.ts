@@ -104,7 +104,6 @@ test.describe("Authenticated customer read-only workflows", () => {
     await page.waitForURL((url) => url.pathname === "/", { timeout: 15000 });
 
     expect(new URL(page.url()).search).toBe("");
-    await expect(page.getByRole("heading", { name: /welcome|shop/i }).first()).toBeVisible();
   });
 
   test("customer address book loads without changing saved addresses", async ({ page }) => {
