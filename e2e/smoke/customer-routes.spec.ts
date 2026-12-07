@@ -79,3 +79,136 @@ test("Customer homepage has no horizontal overflow", async ({ page }) => {
     ).toBeLessThanOrEqual(width + 1);
   }
 });
+
+
+test("Customer can open a real catalogue product details page without signing in", async ({ page }) => {
+  const mutationRequests: string[] = [];
+
+  page.on("request", (request) => {
+    const method = request.method();
+
+    if (!["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      return;
+    }
+
+    try {
+      const pathname = new URL(request.url()).pathname;
+
+      if (/^\/api\/v1\/(cart|wishlist|orders)(\/|$)/.test(pathname)) {
+        mutationRequests.push(`${method} ${pathname}`);
+      }
+    } catch {
+      // Ignore non-URL requests.
+    }
+  });
+
+  await page.goto("/products");
+
+  const productLinks = page.locator('a[href^="/products/"]');
+
+  await expect(productLinks.first()).toBeVisible({
+    timeout: 20000,
+  });
+
+  const href = await productLinks.evaluateAll((anchors) =>
+    anchors
+      .map((anchor) => anchor.getAttribute("href"))
+      .find((value) => value && /^\/products\/[^/?#]+$/.test(value)),
+  );
+
+  expect(
+    href,
+    "The real catalogue should expose a product details link",
+  ).toBeTruthy();
+
+  const response = await page.goto(href!);
+
+  expect(response, "Product details returned no document response").not.toBeNull();
+  expect(response!.status()).toBe(200);
+
+  const heading = page.getByRole("heading", { level: 1 }).first();
+
+  await expect(heading).toBeVisible();
+  await expect(heading).not.toHaveText("");
+
+  expect(
+    mutationRequests,
+    "The read-only product journey must not mutate customer data",
+  ).toEqual([]);
+});
+
+
+test("Product details quantity controls work without mutating the cart", async ({ page }) => {
+  const mutationRequests: string[] = [];
+
+  page.on("request", (request) => {
+    if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) {
+      return;
+    }
+
+    try {
+      const pathname = new URL(request.url()).pathname;
+
+      if (/^\/api\/v1\/(cart|wishlist|orders)(\/|$)/.test(pathname)) {
+        mutationRequests.push(`${request.method()} ${pathname}`);
+      }
+    } catch {
+      // Ignore non-URL requests.
+    }
+  });
+
+  await page.goto("/products");
+
+  const productLinks = page.locator('a[href^="/products/"]');
+  await expect(productLinks.first()).toBeVisible({ timeout: 20000 });
+
+  const href = await productLinks.evaluateAll((anchors) =>
+    anchors
+      .map((anchor) => anchor.getAttribute("href"))
+      .find((value) => value && /^\/products\/[^/?#]+$/.test(value)),
+  );
+
+  expect(href).toBeTruthy();
+
+  const response = await page.goto(href!);
+  expect(response).not.toBeNull();
+  expect(response!.status()).toBe(200);
+
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  await expect(
+    page.getByRole("button", { name: "Add to cart", exact: true }).first(),
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole("button", { name: "Buy now", exact: true }),
+  ).toBeVisible();
+
+  const quantity = page.getByRole("spinbutton", {
+    name: "Quantity value",
+  });
+  await expect(quantity).toHaveValue("1");
+
+  const increase = page.getByRole("button", {
+    name: "Increase quantity",
+  });
+
+  if (await increase.isEnabled()) {
+    await increase.click();
+    await expect(quantity).toHaveValue("2");
+
+    await page.getByRole("button", {
+      name: "Decrease quantity",
+    }).click();
+
+    await expect(quantity).toHaveValue("1");
+  } else {
+    // Inventory may limit the product to one or fewer selectable units.
+    await expect(increase).toBeDisabled();
+  }
+
+  expect(
+    mutationRequests,
+    "Quantity interaction must not mutate cart, wishlist or orders",
+  ).toEqual([]);
+});
