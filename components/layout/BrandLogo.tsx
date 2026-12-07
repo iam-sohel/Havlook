@@ -9,7 +9,7 @@ interface BrandLogoProps {
 export default function BrandLogo({
   fontSize = "1.5rem",
 }: BrandLogoProps) {
-  const width = fontSize === "1.25rem" ? 205 : 225;
+  const maxWidth = fontSize === "1.25rem" ? 156 : 210;
 
   return (
     <Image
@@ -19,10 +19,10 @@ export default function BrandLogo({
       height={566}
       priority
       style={{
-        width: `${width}px`,
+        width: "100%",
+        maxWidth: `${maxWidth}px`,
         height: "auto",
         display: "block",
-        flexShrink: 0,
       }}
     />
   );

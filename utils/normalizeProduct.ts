@@ -556,22 +556,9 @@ export function normalizeBackendProductDetails(
    */
 
   const primaryImage =
-    [...images]
-      .sort((a, b) => {
-        if (
-          a.isPrimary !==
-          b.isPrimary
-        ) {
-          return a.isPrimary
-            ? -1
-            : 1;
-        }
-
-        return (
-          (a.sortOrder ?? 0) -
-          (b.sortOrder ?? 0)
-        );
-      })[0] ?? null;
+    images.find((image) => image.isPrimary) ??
+    images[0] ??
+    null;
 
   /* -------------------------------- Product -------------------------------- */
 

@@ -188,6 +188,7 @@ export default function ProductCard({
       <Box sx={{ position: "relative" }}>
         <Link
           href={`/products/${slug}`}
+          prefetch={false}
           style={{
             textDecoration: "none",
             color: "inherit",
@@ -378,6 +379,7 @@ export default function ProductCard({
         {/* Product title */}
         <Link
           href={`/products/${slug}`}
+          prefetch={false}
           style={{
             textDecoration: "none",
             color: "inherit",

@@ -83,16 +83,18 @@ export default function ProductInfo({
     >
       <ProductBreadcrumb product={product} />
 
-      <Typography
-        variant="overline"
-        sx={{
-          color: "text.secondary",
-          fontWeight: 700,
-          letterSpacing: "0.08em",
-        }}
-      >
-        {product.brand}
-      </Typography>
+      {product.brand?.trim() ? (
+        <Typography
+          variant="overline"
+          sx={{
+            color: "text.secondary",
+            fontWeight: 700,
+            letterSpacing: "0.08em",
+          }}
+        >
+          {product.brand}
+        </Typography>
+      ) : null}
 
       <Typography
         component="h1"

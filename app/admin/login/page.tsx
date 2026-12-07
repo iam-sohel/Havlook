@@ -146,7 +146,9 @@ export default function AdminLoginPage() {
     );
   }
 
-  const formIsIncomplete = !identifier.trim() || !password;
+  const formIsInvalid = Boolean(
+    validateIdentifier(identifier) || validateLoginPassword(password),
+  );
 
   return (
     <AuthCard
@@ -219,7 +221,7 @@ export default function AdminLoginPage() {
               fullWidth
               variant="contained"
               size="large"
-              disabled={loading || submitting || formIsIncomplete}
+              disabled={loading || submitting || formIsInvalid}
               sx={{ minHeight: 44 }}
             >
               {loading || submitting ? "Signing in…" : "Sign In"}

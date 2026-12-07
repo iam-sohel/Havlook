@@ -1,13 +1,17 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { Box, Grid, Paper, Skeleton, Stack } from "@mui/material";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ProductDetailsClient from "@/components/products/ProductDetailsClient";
+import RelatedProducts from "@/components/products/RelatedProducts";
 
 import {
   getProductBySlug,
   listProducts,
   getProductDetailsById,
+  type Product,
 } from "@/services/productService";
 
 /**
@@ -15,27 +19,91 @@ import {
  *
  * Route: /products/[slug]
  *
- * In Next.js 16, `params` is a Promise that must be awaited. AGENTS.md
- * flags that this version of Next differs from prior training data —
- * the prop signature below is intentional.
- *
  * Data flow:
- *   1. Resolve the slug against the live Spring Boot catalogue.
- *      If the backend is reachable we then load the matching
- *      `ProductDetailsResponse` (images, variants, specs, info).
- *   2. If the backend does not know the slug, `notFound()` triggers
- *      the segment-level 404 page.
- *   3. There is NO mock fallback. If the backend is unreachable we
- *      surface the page-level error boundary.
- *
- * The Product* UI components (ProductGallery, ProductInfo,
- * ProductActions, ProductVariants, ProductSpecifications,
- * ProductReviews, ProductBreadcrumb, RelatedProducts) are
- * untouched — they receive the same Product shape as before.
+ *   1. Resolve the slug against the live catalogue endpoint.
+ *   2. If the backend returns 404, `notFound()` triggers the segment-level
+ *      404 page. Non-404 failures throw to the error boundary so outages are
+ *      never disguised as missing products.
+ *   3. Related products stream inside an independent Suspense boundary so
+ *      they never block the primary product details view.
  */
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
+
+function matchesSameCategory(candidate: Product, current: Product): boolean {
+  if (String(candidate.id) === String(current.id)) return false;
+
+  if (
+    candidate.category &&
+    current.category &&
+    candidate.category.trim().toLowerCase() === current.category.trim().toLowerCase()
+  ) {
+    return true;
+  }
+
+  if (
+    candidate.categoryId !== undefined &&
+    current.categoryId !== undefined &&
+    String(candidate.categoryId) === String(current.categoryId)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+async function RelatedProductsSection({ product }: { product: Product }) {
+  let related: Product[] = [];
+
+  try {
+    const catalogue = await listProducts({ size: 20 });
+    const relatedSource =
+      catalogue.source === "error" ? [] : catalogue.products;
+
+    related = relatedSource
+      .filter((candidate) => matchesSameCategory(candidate, product))
+      .sort((a, b) => Number(b.rating ?? 0) - Number(a.rating ?? 0))
+      .slice(0, 4);
+  } catch {
+    related = [];
+  }
+
+  return <RelatedProducts related={related} />;
+}
+
+function RelatedProductsSkeleton() {
+  return (
+    <Box sx={{ mt: { xs: 4, md: 6 } }} aria-label="Loading related products">
+      <Stack direction="row" spacing={2} sx={{ alignItems: "center", mb: 3 }}>
+        <Skeleton variant="text" width={200} height={32} />
+        <Box sx={{ flex: 1, height: 1, bgcolor: "divider" }} />
+      </Stack>
+      <Grid container spacing={3}>
+        {Array.from({ length: 4 }, (_, index) => (
+          <Grid key={index} size={{ xs: 12, sm: 6, md: 3 }}>
+            <Paper
+              elevation={0}
+              sx={{
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: 3,
+                overflow: "hidden",
+              }}
+            >
+              <Skeleton variant="rectangular" height={200} />
+              <Box sx={{ p: 2 }}>
+                <Skeleton variant="text" width="40%" height={16} />
+                <Skeleton variant="text" width="90%" height={24} />
+                <Skeleton variant="text" width="50%" height={20} />
+              </Box>
+            </Paper>
+          </Grid>
+        ))}
+      </Grid>
+    </Box>
+  );
+}
 
 export default async function ProductDetailsPage(props: PageProps) {
   const { slug } = await props.params;
@@ -43,36 +111,26 @@ export default async function ProductDetailsPage(props: PageProps) {
   const lookup = await getProductBySlug(slug);
 
   if (!lookup.ok) {
-    notFound();
+    if (lookup.status === 404) {
+      notFound();
+    }
+    throw new Error("We couldn't load this product right now. Please try again.");
   }
 
   const product = lookup.data;
-
-  // Related products: up to 4 detailed products from the same category.
-  // listProducts() already returns detail DTOs, so no second request is needed.
-  const catalogue = await listProducts();
-
-  const relatedSource =
-    catalogue.source === "error" ? [] : catalogue.products;
-
-  const relatedCandidates = relatedSource
-    .filter(
-      (p) =>
-        p.category &&
-        product.category &&
-        p.category === product.category &&
-        String(p.id) !== String(product.id),
-    )
-    .sort((a, b) => Number(b.rating) - Number(a.rating))
-    .slice(0, 4);
-
-  const related = relatedCandidates;
 
   return (
     <>
       <Header />
 
-      <ProductDetailsClient product={product} related={related} />
+      <ProductDetailsClient
+        product={product}
+        relatedSection={
+          <Suspense fallback={<RelatedProductsSkeleton />}>
+            <RelatedProductsSection product={product} />
+          </Suspense>
+        }
+      />
 
       <Footer />
     </>

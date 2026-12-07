@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ProductGrid from "@/components/products/ProductGrid";
@@ -6,11 +7,45 @@ import {
   Box,
   Breadcrumbs,
   Container,
+  Grid,
   Link as MuiLink,
   Paper,
+  Skeleton,
+  Stack,
   Typography,
 } from "@mui/material";
 import CategoryIcon from "@mui/icons-material/Category";
+
+function ProductGridFallback() {
+  return (
+    <Grid container spacing={3} aria-label="Loading products">
+      {Array.from({ length: 8 }, (_, index) => (
+        <Grid
+          key={index}
+          size={{ xs: 6, sm: 6, md: 4, lg: 3 }}
+        >
+          <Stack
+            spacing={1.5}
+            sx={{
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 3,
+              overflow: "hidden",
+            }}
+          >
+            <Skeleton variant="rectangular" height={200} animation="wave" />
+            <Box sx={{ p: 2 }}>
+              <Skeleton variant="text" width="40%" height={16} />
+              <Skeleton variant="text" width="90%" height={24} />
+              <Skeleton variant="text" width="60%" height={20} />
+              <Skeleton variant="rounded" height={40} sx={{ mt: 1.5 }} />
+            </Box>
+          </Stack>
+        </Grid>
+      ))}
+    </Grid>
+  );
+}
 
 export default function ProductsPage() {
   return (
@@ -163,7 +198,9 @@ export default function ProductsPage() {
                     All Products
                   </Typography>
                 </Box>
-              <ProductGrid />
+              <Suspense fallback={<ProductGridFallback />}>
+                <ProductGrid />
+              </Suspense>
               </Paper>
         </Container>
       </Box>

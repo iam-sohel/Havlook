@@ -65,8 +65,14 @@ const ENDPOINTS = {
     `/api/v1/products/search?keyword=${encodeURIComponent(keyword)}`,
   /* ------------------------------ Category ------------------------------- */
 
-  categoryProducts: (categoryId: string | number) =>
-    `/api/v1/products/category/${encodeURIComponent(String(categoryId))}`,
+  categoryProducts: (
+    categoryId: string | number,
+    page = 0,
+    size = 20,
+  ) =>
+    `/api/v1/products/category/${encodeURIComponent(
+      String(categoryId),
+    )}?page=${page}&size=${size}`,
 
   /* ---------------------------- Subcategory ------------------------------ */
 
@@ -402,10 +408,19 @@ export async function getProductDetailsById(
 
 const ENRICH_CONCURRENCY = 3;
 
+function hasDetailedProductData(product: Product): boolean {
+  return (
+    Array.isArray(product.variants) &&
+    product.variants.length > 0 &&
+    (product.price > 0 || Boolean(product.image))
+  );
+}
+
 /**
  * Upgrade catalogue products with detailed product data.
  *
- * A failed details request does not remove
+ * Products that already include variant/detail data are preserved without
+ * issuing duplicate detail requests. A failed details request does not remove
  * the original product.
  */
 export async function enrichProductListWithDetails(
@@ -433,21 +448,39 @@ export async function enrichProductListWithDetails(
   const out: Product[] =
     new Array(products.length);
 
+  const pendingIndices: number[] = [];
+
+  products.forEach((product, index) => {
+    if (hasDetailedProductData(product)) {
+      out[index] = product;
+    } else {
+      pendingIndices.push(index);
+    }
+  });
+
   for (
     let i = 0;
-    i < products.length;
+    i < pendingIndices.length;
     i += concurrency
   ) {
-    const batch = products.slice(
+    if (signal?.aborted) {
+      for (let j = i; j < pendingIndices.length; j += 1) {
+        const idx = pendingIndices[j];
+        out[idx] = products[idx];
+      }
+      break;
+    }
+
+    const batchIndices = pendingIndices.slice(
       i,
       i + concurrency,
     );
 
     const responses =
       await Promise.all(
-        batch.map((product) =>
+        batchIndices.map((idx) =>
           getProductDetailsById(
-            product.id,
+            products[idx].id,
             {
               signal,
             },
@@ -455,19 +488,20 @@ export async function enrichProductListWithDetails(
         ),
       );
 
-    batch.forEach(
-      (original, index) => {
+    batchIndices.forEach(
+      (productIndex, batchPos) => {
+        const original = products[productIndex];
         const upgraded =
-          responses[index];
+          responses[batchPos];
 
         if (
           upgraded &&
           upgraded.ok
         ) {
-          out[i + index] =
+          out[productIndex] =
             upgraded.data;
         } else {
-          out[i + index] =
+          out[productIndex] =
             original;
         }
       },
@@ -622,14 +656,29 @@ async function normalizeProductSummaryPage(
  */
 export async function getProductsByCategory(
   categoryId: string | number,
-  signal?: AbortSignal,
+  signalOrOptions?:
+    | AbortSignal
+    | {
+        signal?: AbortSignal;
+        page?: number;
+        size?: number;
+      },
 ): Promise<ApiResult<Product[]>> {
+  const options =
+    signalOrOptions && "aborted" in signalOrOptions
+      ? { signal: signalOrOptions }
+      : signalOrOptions ?? {};
+
   const result =
     await apiRequest<BackendProductSummaryPageResponse>(
-      ENDPOINTS.categoryProducts(categoryId),
+      ENDPOINTS.categoryProducts(
+        categoryId,
+        options.page ?? 0,
+        options.size ?? 20,
+      ),
       {
         method: "GET",
-        signal,
+        signal: options.signal,
       },
     );
 

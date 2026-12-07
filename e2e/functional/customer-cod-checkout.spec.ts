@@ -142,8 +142,29 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
       `priorAuthFailures=${authFailureDiagnostics.join(" | ") || "none"}`,
     ].join("; ");
     expect([200, 201], `Cart API rejected the add request: ${diagnostic}`).toContain(addResponse.status());
+    expect(addResponse.request().postDataJSON()).toMatchObject({
+      productVariantId: 18,
+      quantity: 1,
+    });
 
-    await page.goto("/cart");
+    const cartResponse = await waitForGet(
+      page,
+      "/api/v1/cart",
+      () => page.goto("/cart"),
+    );
+    expect(cartResponse.status()).toBe(200);
+
+    const cartPayload = await cartResponse.json();
+    const cart = cartPayload?.data ?? cartPayload;
+
+    expect(cart.items).toHaveLength(1);
+    expect(cart.items[0]).toMatchObject({
+      productId: 18,
+      productVariantId: 18,
+      quantity: 1,
+      unitPrice: 11998,
+    });
+
     await expect(page.getByRole("heading", { name: "Shopping Cart", exact: true })).toBeVisible();
     await expect(page.getByText(/1 item/).first()).toBeVisible();
 
@@ -161,6 +182,46 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
     await expect(page.getByRole("textbox", { name: "Pincode" })).not.toHaveValue("");
     await expect(page.getByRole("radio", { name: "Cash on Delivery" })).toBeChecked();
 
+    type SavedAddress = {
+      id: number;
+      isDefault?: boolean;
+      fullName: string;
+      phoneNumber: string;
+      streetAddress: string;
+      city: string;
+      state: string;
+      postalCode: string;
+    };
+
+    const typedAddresses = addresses as SavedAddress[];
+    const savedAddress = typedAddresses.find(
+      (address: SavedAddress) => address.isDefault === true,
+    ) ?? typedAddresses[0];
+
+    if (!savedAddress) {
+      throw new Error("No saved QA delivery address was available.");
+    }
+
+    expect(await page.getByRole("textbox", { name: "Full Name" }).inputValue())
+      .toBe(savedAddress.fullName);
+    expect(await page.getByRole("textbox", { name: "Phone Number" }).inputValue())
+      .toBe(savedAddress.phoneNumber);
+    expect(await page.getByRole("textbox", { name: "Address" }).inputValue())
+      .toBe(savedAddress.streetAddress);
+    expect(await page.getByRole("textbox", { name: "City" }).inputValue())
+      .toBe(savedAddress.city);
+    expect(await page.getByRole("textbox", { name: "State" }).inputValue())
+      .toBe(savedAddress.state);
+    expect(await page.getByRole("textbox", { name: "Pincode" }).inputValue())
+      .toBe(savedAddress.postalCode);
+
+    let addressCreatePostCount = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && pathnameIs(request, "/api/v1/addresses")) {
+        addressCreatePostCount += 1;
+      }
+    });
+
     let orderPostCount = 0;
     page.on("request", (request) => {
       if (request.method() === "POST" && pathnameIs(request, "/api/orders")) {
@@ -176,6 +237,11 @@ test.describe("Customer COD checkout (QA-only, side-effecting)", () => {
     const createOrderResponse = await createOrderResponsePromise;
     expect([200, 201]).toContain(createOrderResponse.status());
     expect(orderPostCount).toBe(1);
+    expect(createOrderResponse.request().postDataJSON()).toMatchObject({
+      addressId: savedAddress.id,
+      paymentMethod: "COD",
+    });
+    expect(addressCreatePostCount).toBe(0);
 
     const orderEnvelope = await createOrderResponse.json();
     const order = orderEnvelope?.data ?? orderEnvelope;

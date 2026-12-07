@@ -1,4 +1,4 @@
-import { Grid } from "@mui/material";
+import { Alert, Box, Button, Grid } from "@mui/material";
 
 import ProductCard from "./ProductCard";
 import { listProducts } from "@/services/productService";
@@ -17,16 +17,32 @@ import type { Product } from "@/types/product";
  *   2. The endpoint already returns detailed product DTOs, including
  *      images, variants, pricing and ratings. Re-fetching every product
  *      by ID would duplicate backend work without adding data.
- *   3. If the backend is unreachable, the grid renders empty — there is
- *      no mock fallback.
+ *   3. If the backend is unreachable, the grid renders a clean
+ *      unavailable state with a retry action — there is no mock fallback.
  *
  * The product card visual design is preserved.
  */
 export default async function ProductGrid() {
   const list = await listProducts();
 
-  const products: Product[] =
-    list.source === "error" ? [] : list.products;
+  if (list.source === "error") {
+    return (
+      <Box sx={{ p: { xs: 2, md: 3 } }}>
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Products are temporarily unavailable. Please try again in a moment.
+        </Alert>
+        <Button
+          href="/products"
+          variant="outlined"
+          sx={{ borderRadius: 2, fontWeight: 600 }}
+        >
+          Try again
+        </Button>
+      </Box>
+    );
+  }
+
+  const products: Product[] = list.products;
 
   return (
     <Grid container spacing={3}>

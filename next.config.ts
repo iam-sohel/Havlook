@@ -80,6 +80,21 @@ const remotePatterns: RemotePattern[] = [
     hostname: "m.media-amazon.com",
     pathname: "/**",
   },
+  {
+    protocol: "https",
+    hostname: "images-na.ssl-images-amazon.com",
+    pathname: "/**",
+  },
+  {
+    protocol: "https",
+    hostname: "images-eu.ssl-images-amazon.com",
+    pathname: "/**",
+  },
+  {
+    protocol: "https",
+    hostname: "images-fe.ssl-images-amazon.com",
+    pathname: "/**",
+  },
   ...apiRemotePattern(),
 
   // Supabase Storage - product images

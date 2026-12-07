@@ -142,7 +142,9 @@ export default function SellerLoginPage() {
     );
   }
 
-  const formIsIncomplete = !identifier.trim() || !password;
+  const formIsInvalid = Boolean(
+    validateIdentifier(identifier) || validateLoginPassword(password),
+  );
 
   return (
     <AuthCard
@@ -222,7 +224,7 @@ export default function SellerLoginPage() {
               fullWidth
               variant="contained"
               size="large"
-              disabled={loading || submitting || formIsIncomplete}
+              disabled={loading || submitting || formIsInvalid}
             >
               {loading || submitting ? "Signing in…" : "Sign In"}
             </Button>

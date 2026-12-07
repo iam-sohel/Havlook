@@ -787,7 +787,18 @@ export default function SellerSignupPage() {
               }
               label={
                 <Typography variant="body2">
-                  I agree to the seller Terms & Conditions.
+                  I agree to the seller{" "}
+                  <MuiLink
+                    component={Link}
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => event.stopPropagation()}
+                    sx={{ fontWeight: 600 }}
+                  >
+                    Terms &amp; Conditions
+                  </MuiLink>
+                  .
                 </Typography>
               }
             />

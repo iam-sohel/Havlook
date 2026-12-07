@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Box, Typography, Container, Skeleton } from "@mui/material";
+import { Box, Button, Typography, Container, Skeleton } from "@mui/material";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -111,12 +111,19 @@ async function HomepageCatalogueSections() {
   if (!hasProducts) {
     return (
       <Container maxWidth="xl" sx={{ py: 6 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 700, mb: 2 }}>
           Products are temporarily unavailable
         </Typography>
-        <Typography color="text.secondary">
+        <Typography color="text.secondary" sx={{ mb: 3 }}>
           We could not reach the product catalogue. Please try again in a moment.
         </Typography>
+        <Button
+          href="/products"
+          variant="outlined"
+          sx={{ borderRadius: 2, fontWeight: 600 }}
+        >
+          Browse products
+        </Button>
       </Container>
     );
   }
@@ -182,6 +189,7 @@ export default function HomePage() {
     <>
       <Header />
       <Box
+        component="main"
         sx={{
           bgcolor: "background.default",
           pb: { xs: 2, sm: 3 },
