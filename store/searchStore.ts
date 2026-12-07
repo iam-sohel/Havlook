@@ -32,9 +32,8 @@ export interface SearchFilters {
 
 interface SearchStore extends SearchFilters {
   /**
-   * Complete dataset returned by the backend.
-   *
-   * Filtering is always performed against this collection.
+   * Bounded result set returned by the backend.
+   * Client-side filters operate only within this returned set.
    */
   catalog: Product[];
 
@@ -401,7 +400,8 @@ const useSearchStore =
           products = deduplicateProducts(response.data);
         } else {
           /*
-           * Empty search = full catalogue (already returns detailed DTOs).
+           * Empty query with a category filter uses one bounded catalogue page.
+           * It is intentionally not described as the complete catalogue.
            */
           const response =
             await listProducts({
@@ -441,9 +441,9 @@ const useSearchStore =
         /*
          * IMPORTANT:
          *
-         * Save the complete backend result as catalog.
-         * All subsequent UI filters operate against catalog,
-         * never against results.
+         * Save the bounded backend result as catalog.
+         * All subsequent UI filters operate against this returned set,
+         * never against the already-paginated results.
          */
 
         let enrichedProducts: Product[];

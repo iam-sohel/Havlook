@@ -47,7 +47,21 @@ function ProductGridFallback() {
   );
 }
 
-export default function ProductsPage() {
+type ProductsPageProps = {
+  searchParams: Promise<{ page?: string | string[] }>;
+};
+
+export default async function ProductsPage({
+  searchParams,
+}: ProductsPageProps) {
+  const params = await searchParams;
+  const rawPage = Array.isArray(params.page) ? params.page[0] : params.page;
+  const parsedPage = Number(rawPage ?? "1");
+  const currentPage =
+    Number.isSafeInteger(parsedPage) && parsedPage > 0
+      ? parsedPage
+      : 1;
+
   return (
     <>
       <Header />
@@ -199,7 +213,7 @@ export default function ProductsPage() {
                   </Typography>
                 </Box>
               <Suspense fallback={<ProductGridFallback />}>
-                <ProductGrid />
+                <ProductGrid page={currentPage - 1} pageSize={24} />
               </Suspense>
               </Paper>
         </Container>

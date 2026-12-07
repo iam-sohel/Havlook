@@ -1,6 +1,15 @@
-import { Alert, Box, Button, Grid } from "@mui/material";
+import { redirect } from "next/navigation";
+
+import {
+  Alert,
+  Box,
+  Button,
+  Grid,
+  Typography,
+} from "@mui/material";
 
 import ProductCard from "./ProductCard";
+import ProductPagination from "./ProductPagination";
 import { listProducts } from "@/services/productService";
 import { getProductImage } from "@/utils/productImages";
 import type { Product } from "@/types/product";
@@ -8,12 +17,11 @@ import type { Product } from "@/types/product";
 /**
  * HAVLOOK — ProductGrid (Server Component).
  *
- * Renders the full product catalogue. The grid deliberately goes
- * through the service layer (not a direct product import) so
- * the data source can be swapped without touching the rendering code.
+ * Renders one bounded, server-paginated catalogue page. The grid deliberately
+ * goes through the service layer so API details stay outside the UI.
  *
  * Data flow:
- *   1. `listProducts()` hits the Spring Boot catalogue endpoint.
+ *   1. `listProducts()` requests one Spring Boot catalogue page.
  *   2. The endpoint already returns detailed product DTOs, including
  *      images, variants, pricing and ratings. Re-fetching every product
  *      by ID would duplicate backend work without adding data.
@@ -22,8 +30,17 @@ import type { Product } from "@/types/product";
  *
  * The product card visual design is preserved.
  */
-export default async function ProductGrid() {
-  const list = await listProducts();
+type ProductGridProps = {
+  /** Zero-based backend page index. */
+  page?: number;
+  pageSize?: number;
+};
+
+export default async function ProductGrid({
+  page = 0,
+  pageSize = 24,
+}: ProductGridProps) {
+  const list = await listProducts({ page, size: pageSize });
 
   if (list.source === "error") {
     return (
@@ -44,8 +61,45 @@ export default async function ProductGrid() {
 
   const products: Product[] = list.products;
 
+  // Keep invalid deep links useful by redirecting to the final available page.
+  if (list.page.totalPages > 0 && page >= list.page.totalPages) {
+    redirect(
+      list.page.totalPages === 1
+        ? "/products"
+        : `/products?page=${list.page.totalPages}`,
+    );
+  }
+
+  const firstItem =
+    products.length === 0
+      ? 0
+      : list.page.number * list.page.size + 1;
+  const lastItem =
+    list.page.number * list.page.size + products.length;
+  const hasTotalElements = list.page.totalElements >= 0;
+
   return (
-    <Grid container spacing={3}>
+    <Box sx={{ p: { xs: 1.5, sm: 2, md: 3 } }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mb: 2.5,
+          gap: 2,
+          flexWrap: "wrap",
+        }}
+      >
+        <Typography variant="body2" color="text.secondary" aria-live="polite">
+          {products.length === 0
+            ? "No products are currently available."
+            : hasTotalElements
+              ? `Showing ${firstItem}–${Math.min(lastItem, list.page.totalElements)} of ${list.page.totalElements} products`
+              : `Showing ${firstItem}–${lastItem} products`}
+        </Typography>
+      </Box>
+
+      <Grid container spacing={3}>
       {products.map((product) => {
         const image = getProductImage(product);
         const offer =
@@ -79,6 +133,16 @@ export default async function ProductGrid() {
           </Grid>
         );
       })}
-    </Grid>
+      </Grid>
+
+      {list.page.totalPages > 1 && (
+        <Box sx={{ display: "flex", justifyContent: "center", pt: 4 }}>
+          <ProductPagination
+            count={list.page.totalPages}
+            page={list.page.number + 1}
+          />
+        </Box>
+      )}
+    </Box>
   );
 }

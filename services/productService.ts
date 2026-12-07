@@ -130,6 +130,14 @@ const ENDPOINTS = {
 
 interface BackendProductPage {
   content: BackendProductDetailsDto[];
+  // Spring Data PageSerializationMode.VIA_DTO exposes metadata under "page".
+  page?: {
+    totalElements?: number;
+    totalPages?: number;
+    number?: number;
+    size?: number;
+  };
+  // Retain direct fields for older backend payloads.
   totalElements?: number;
   totalPages?: number;
   number?: number;
@@ -893,6 +901,12 @@ export type ListProductsResult =
   | {
       source: "backend";
       products: Product[];
+      page: {
+        number: number;
+        size: number;
+        totalPages: number;
+        totalElements: number;
+      };
     }
   | {
       source: "error";
@@ -902,33 +916,33 @@ export type ListProductsResult =
 
 interface ListProductsOptions {
   signal?: AbortSignal;
+  page?: number;
   size?: number;
 }
 
 /**
- * Fetch the complete catalogue from Spring Boot.
+ * Fetch one bounded page of the Spring Boot catalogue.
  *
- * Backend response:
- *
- * {
- *   success: true,
- *   message: "Products fetched successfully",
- *   data: {
- *     content: [...]
- *   }
- *
- * }
- *
+ * The backend caps page size at 100. Returning pagination metadata lets
+ * storefront routes navigate the catalogue without loading every product.
  * There is NO mock fallback.
  */
 export async function listProducts(
   options: ListProductsOptions = {},
 ): Promise<ListProductsResult> {
   const { signal } = options;
+  const requestedPage =
+    Number.isSafeInteger(options.page) && (options.page ?? -1) >= 0
+      ? options.page ?? 0
+      : 0;
+  const requestedSize =
+    Number.isSafeInteger(options.size) && (options.size ?? 0) > 0
+      ? Math.min(options.size ?? 10, 100)
+      : 10;
 
   const result =
     await apiRequest<BackendProductPageResponse>(
-      ENDPOINTS.products(0, options.size ?? 10),
+      ENDPOINTS.products(requestedPage, requestedSize),
       {
         method: "GET",
         signal,
@@ -992,9 +1006,29 @@ export async function listProducts(
     });
   }
 
+  const metadata = page.page ?? page;
+
   return {
     source: "backend",
     products,
+    page: {
+      number:
+        Number.isInteger(metadata.number) && (metadata.number ?? -1) >= 0
+          ? metadata.number ?? requestedPage
+          : requestedPage,
+      size:
+        Number.isInteger(metadata.size) && (metadata.size ?? 0) > 0
+          ? metadata.size ?? requestedSize
+          : requestedSize,
+      totalPages:
+        Number.isInteger(metadata.totalPages) && (metadata.totalPages ?? -1) >= 0
+          ? metadata.totalPages ?? 0
+          : 0,
+      totalElements:
+        Number.isInteger(metadata.totalElements) && (metadata.totalElements ?? -1) >= 0
+          ? metadata.totalElements ?? products.length
+          : -1,
+    },
   };
 }
 
