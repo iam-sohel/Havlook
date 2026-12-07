@@ -1022,12 +1022,12 @@ export async function listProducts(
           : requestedSize,
       totalPages:
         Number.isInteger(metadata.totalPages) && (metadata.totalPages ?? -1) >= 0
-          ? metadata.totalPages ?? 1
-          : 1,
+          ? metadata.totalPages ?? 0
+          : 0,
       totalElements:
         Number.isInteger(metadata.totalElements) && (metadata.totalElements ?? -1) >= 0
           ? metadata.totalElements ?? products.length
-          : products.length,
+          : -1,
     },
   };
 }
