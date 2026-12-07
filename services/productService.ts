@@ -720,7 +720,7 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     try {
       const fetchPage = (page: number) =>
         apiRequest<BackendProductSummaryPageResponse>(
-          `${ENDPOINTS.categoryProducts(categoryId)}?page=${page}&size=${PAGE_SIZE}`,
+          ENDPOINTS.categoryProducts(categoryId, page, PAGE_SIZE),
           { method: "GET" },
         );
 
