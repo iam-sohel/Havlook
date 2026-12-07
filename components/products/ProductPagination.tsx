@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Pagination } from "@mui/material";
+import type { ChangeEvent } from "react";
 
 type ProductPaginationProps = {
   count: number;
@@ -14,7 +15,7 @@ export default function ProductPagination({
 }: ProductPaginationProps) {
   const router = useRouter();
 
-  const handleChange = (_event: React.ChangeEvent<unknown>, value: number) => {
+  const handleChange = (_event: ChangeEvent<unknown>, value: number) => {
     router.push(
       value === 1 ? "/products" : `/products?page=${value}`,
       { scroll: false },
