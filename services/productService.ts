@@ -893,6 +893,12 @@ export type ListProductsResult =
   | {
       source: "backend";
       products: Product[];
+      page: {
+        number: number;
+        size: number;
+        totalPages: number;
+        totalElements: number;
+      };
     }
   | {
       source: "error";
@@ -902,33 +908,33 @@ export type ListProductsResult =
 
 interface ListProductsOptions {
   signal?: AbortSignal;
+  page?: number;
   size?: number;
 }
 
 /**
- * Fetch the complete catalogue from Spring Boot.
+ * Fetch one bounded page of the Spring Boot catalogue.
  *
- * Backend response:
- *
- * {
- *   success: true,
- *   message: "Products fetched successfully",
- *   data: {
- *     content: [...]
- *   }
- *
- * }
- *
+ * The backend caps page size at 100. Returning pagination metadata lets
+ * storefront routes navigate the catalogue without loading every product.
  * There is NO mock fallback.
  */
 export async function listProducts(
   options: ListProductsOptions = {},
 ): Promise<ListProductsResult> {
   const { signal } = options;
+  const requestedPage =
+    Number.isSafeInteger(options.page) && (options.page ?? -1) >= 0
+      ? options.page ?? 0
+      : 0;
+  const requestedSize =
+    Number.isSafeInteger(options.size) && (options.size ?? 0) > 0
+      ? Math.min(options.size ?? 10, 100)
+      : 10;
 
   const result =
     await apiRequest<BackendProductPageResponse>(
-      ENDPOINTS.products(0, options.size ?? 10),
+      ENDPOINTS.products(requestedPage, requestedSize),
       {
         method: "GET",
         signal,
@@ -995,6 +1001,24 @@ export async function listProducts(
   return {
     source: "backend",
     products,
+    page: {
+      number:
+        Number.isInteger(page.number) && (page.number ?? -1) >= 0
+          ? page.number ?? requestedPage
+          : requestedPage,
+      size:
+        Number.isInteger(page.size) && (page.size ?? 0) > 0
+          ? page.size ?? requestedSize
+          : requestedSize,
+      totalPages:
+        Number.isInteger(page.totalPages) && (page.totalPages ?? -1) >= 0
+          ? page.totalPages ?? 1
+          : 1,
+      totalElements:
+        Number.isInteger(page.totalElements) && (page.totalElements ?? -1) >= 0
+          ? page.totalElements ?? products.length
+          : products.length,
+    },
   };
 }
 
