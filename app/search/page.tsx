@@ -343,9 +343,11 @@ function SearchPageContent() {
             >
               {loading
                 ? "Finding products for you…"
-                : query || categoryParam
-                  ? `${formatCount(totalResults)} product${totalResults === 1 ? "" : "s"} found`
-                  : "Search by product name, brand or category."}
+                : query
+                  ? `${formatCount(totalResults)} matching products returned. Search currently returns up to 50 matches.`
+                  : categoryParam
+                    ? `${formatCount(totalResults)} matches in the currently loaded catalogue sample.`
+                    : "Search by product name, brand or category."}
             </Typography>
           </Box>
 
