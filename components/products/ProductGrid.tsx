@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import {
@@ -6,12 +5,11 @@ import {
   Box,
   Button,
   Grid,
-  Pagination,
-  PaginationItem,
   Typography,
 } from "@mui/material";
 
 import ProductCard from "./ProductCard";
+import ProductPagination from "./ProductPagination";
 import { listProducts } from "@/services/productService";
 import { getProductImage } from "@/utils/productImages";
 import type { Product } from "@/types/product";
@@ -138,35 +136,10 @@ export default async function ProductGrid({
       </Grid>
 
       {list.page.totalPages > 1 && (
-        <Box
-          component="nav"
-          aria-label="Product catalogue pagination"
-          sx={{ display: "flex", justifyContent: "center", pt: 4 }}
-        >
-          <Pagination
+        <Box sx={{ display: "flex", justifyContent: "center", pt: 4 }}>
+          <ProductPagination
             count={list.page.totalPages}
             page={list.page.number + 1}
-            color="primary"
-            shape="rounded"
-            showFirstButton
-            showLastButton
-            renderItem={(item) => {
-              if (item.page == null) {
-                return <PaginationItem {...item} />;
-              }
-
-              return (
-                <PaginationItem
-                  {...item}
-                  component={Link}
-                  href={
-                    item.page === 1
-                      ? "/products"
-                      : `/products?page=${item.page}`
-                  }
-                />
-              );
-            }}
           />
         </Box>
       )}
