@@ -5,117 +5,30 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import CategoryBar from "@/components/home/CategoryBar";
 import Hero from "@/components/home/Hero";
-import FeaturedProducts from "@/components/home/FeaturedProducts";
 import DealsSection from "@/components/home/DealsSection";
 import ElectronicsSection from "@/components/home/ElectronicsSection";
 import FashionSection from "@/components/home/FashionSection";
 import Newsletter from "@/components/home/Newsletter";
 
-import { listProducts } from "@/services/productService";
+import { getHomepageData } from "@/services/homepageService";
 import type { Product } from "@/types/product";
 
 /**
- * Loads backend catalogue data inside a Suspense boundary.
- * Keeping this async work below the page shell allows Next.js to stream
- * the header and category navigation before the catalogue request finishes.
+ * Loads the curated homepage response below the streaming page shell.
+ * The API owns homepage product selection; the frontend only maps the
+ * returned groups into the existing presentation components.
  */
 async function HomepageCatalogueSections() {
-  const MOBILE_SUBCATEGORY_ID = 1;
+  const result = await getHomepageData();
 
-  // This timestamp is diagnostic-only server timing, not rendered UI state.
-  // eslint-disable-next-line react-hooks/purity -- intentional server-side timing measurement
-  const homepageStartedAt = Date.now();
-  const result = await listProducts({ size: 50 });
-  console.info("[HAVLOOK_HOME_TIMING] catalogue", {
-    // eslint-disable-next-line react-hooks/purity -- intentional server-side timing measurement
-    durationMs: Date.now() - homepageStartedAt,
-    source: result.source,
-    productCount: result.source === "backend" ? result.products.length : 0,
-  });
-
-  const allProducts: Product[] =
-    result.source === "backend" ? result.products : [];
-
-  const hasProducts = allProducts.length > 0;
-  const featuredProducts = allProducts.slice(0, 5);
-
-  const heroProduct =
-    allProducts.find(
-      (product) =>
-        typeof product.discount === "number" &&
-        product.discount > 0,
-    ) ?? allProducts[0];
-
-  const dealProducts = allProducts
-    .filter((product) => {
-      const hasValidDiscount =
-        typeof product.discount === "number" &&
-        Number.isFinite(product.discount) &&
-        product.discount > 0 &&
-        product.discount <= 100;
-
-      const hasValidPrice =
-        Number(product.originalPrice) > Number(product.price) &&
-        product.price > 0;
-
-      return (
-        Number(product.subCategoryId) === MOBILE_SUBCATEGORY_ID &&
-        hasValidDiscount &&
-        hasValidPrice
-      );
-    })
-    .slice(0, 8)
-    .map((product) => ({
-      ...product,
-      offer: `${product.discount}% OFF`,
-    }));
-
-  const ELECTRONICS_CATEGORIES = new Set([
-    "Mobiles",
-    "Laptops",
-    "Tablets",
-    "Audio",
-    "Televisions",
-    "Gaming",
-  ]);
-
-  const normalizeCategory = (category?: string | null) =>
-    (category ?? "").trim().toLocaleLowerCase("en-IN");
-
-  const electronicsCategoryKeys = new Set(
-    Array.from(ELECTRONICS_CATEGORIES, normalizeCategory),
-  );
-
-  const electronicsProducts = allProducts
-    .filter((product) =>
-      electronicsCategoryKeys.has(normalizeCategory(product.category)),
-    )
-    .slice(0, 8);
-
-  const FASHION_CATEGORIES = new Set([
-    "Men's Fashion",
-    "Women's Fashion",
-    "Footwear",
-  ]);
-
-  const fashionCategoryKeys = new Set(
-    Array.from(FASHION_CATEGORIES, normalizeCategory),
-  );
-
-  const fashionProducts = allProducts
-    .filter((product) =>
-      fashionCategoryKeys.has(normalizeCategory(product.category)),
-    )
-    .slice(0, 8);
-
-  if (!hasProducts) {
+  if (!result.ok) {
     return (
       <Container maxWidth="xl" sx={{ py: 6 }}>
         <Typography variant="h5" component="h1" sx={{ fontWeight: 700, mb: 2 }}>
           Products are temporarily unavailable
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          We could not reach the product catalogue. Please try again in a moment.
+          {result.message || "We could not load homepage products. Please try again in a moment."}
         </Typography>
         <Button
           href="/products"
@@ -128,13 +41,29 @@ async function HomepageCatalogueSections() {
     );
   }
 
+  const { hero, mobiles, laptops, fashion } = result.data;
+  const electronicsProducts: Product[] = [...mobiles, ...laptops];
+
+  // Deals are derived only from real API prices; no products or discounts
+  // are invented. FeaturedProducts is omitted because this endpoint does not
+  // expose a featured flag or a separate featured-products collection.
+  const dealProducts = [...mobiles, ...laptops, ...fashion]
+    .filter(
+      (product) =>
+        typeof product.originalPrice === "number" &&
+        product.originalPrice > product.price &&
+        product.discount !== undefined &&
+        product.discount > 0 &&
+        product.discount <= 100,
+    )
+    .slice(0, 8);
+
   return (
     <>
-      {heroProduct ? <Hero product={heroProduct} /> : null}
-      <FeaturedProducts products={featuredProducts} />
+      <Hero product={hero} />
       <DealsSection products={dealProducts} />
       <ElectronicsSection products={electronicsProducts} />
-      <FashionSection products={fashionProducts} />
+      <FashionSection products={fashion} />
     </>
   );
 }
@@ -181,8 +110,8 @@ function HomepageCatalogueFallback() {
 /**
  * HAVLOOK — Home page (Server Component).
  *
- * The shell streams immediately; only backend-dependent catalogue sections
- * wait for the single batched catalogue request.
+ * The shell streams immediately; only homepage API data waits inside
+ * the Suspense boundary.
  */
 export default function HomePage() {
   return (
