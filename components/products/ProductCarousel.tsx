@@ -11,26 +11,49 @@ interface Props {
 export default function ProductCarousel({ products }: Props) {
   return (
     <Box
+      component="ul"
+      aria-label="Products"
       sx={{
+        listStyle: "none",
+        m: 0,
+        p: 0,
         width: "100%",
         maxWidth: "100%",
         minWidth: 0,
         display: "flex",
-        gap: { xs: 1.5, sm: 2, md: 3 },
+        alignItems: "stretch",
+        gap: { xs: 1.5, sm: 2, md: 2.5 },
         overflowX: "auto",
-        pb: { xs: 1, sm: 2 },
-        "&::-webkit-scrollbar": {
-          display: "none",
-        },
+        overflowY: "hidden",
+        pb: { xs: 1.25, sm: 2 },
+        scrollSnapType: "x proximity",
+        overscrollBehaviorX: "contain",
+        WebkitOverflowScrolling: "touch",
+        "&::-webkit-scrollbar": { display: "none" },
         scrollbarWidth: "none",
       }}
     >
       {products.map((product) => (
         <Box
+          component="li"
           key={product.id}
           sx={{
-            minWidth: { xs: 205, sm: 240, md: 280 },
-            flexShrink: 0,
+            flex: {
+              xs: "0 0 205px",
+              sm: "0 0 240px",
+              md: "0 0 260px",
+              lg: "0 0 272px",
+            },
+            width: {
+              xs: 205,
+              sm: 240,
+              md: 260,
+              lg: 272,
+            },
+            minWidth: 0,
+            maxWidth: "100%",
+            display: "flex",
+            scrollSnapAlign: "start",
           }}
         >
           <ProductCard
