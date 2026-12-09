@@ -14,9 +14,22 @@ import { getHomepageData } from "@/services/homepageService";
 import type { Product } from "@/types/product";
 
 /**
+ * Keep the API as the source of homepage product selection. The frontend
+ * only removes repeated IDs within presentation groups and avoids showing
+ * the hero item a second time in the product rails.
+ */
+function withoutHeroProduct(products: Product[], heroId: Product["id"]): Product[] {
+  const seen = new Set<string>([String(heroId)]);
+  return products.filter((product) => {
+    const id = String(product.id);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+/**
  * Loads the curated homepage response below the streaming page shell.
- * The API owns homepage product selection; the frontend only maps the
- * returned groups into the existing presentation components.
  */
 async function HomepageCatalogueSections() {
   const result = await getHomepageData();
@@ -42,12 +55,20 @@ async function HomepageCatalogueSections() {
   }
 
   const { hero, mobiles, laptops, fashion } = result.data;
-  const electronicsProducts: Product[] = [...mobiles, ...laptops];
+  const homepageMobiles = withoutHeroProduct(mobiles, hero.id);
+  const homepageLaptops = withoutHeroProduct(laptops, hero.id);
+  const homepageFashion = withoutHeroProduct(fashion, hero.id);
+  const electronicsProducts: Product[] = [
+    ...homepageMobiles,
+    ...homepageLaptops,
+  ];
 
-  // Deals are derived only from real API prices; no products or discounts
-  // are invented. FeaturedProducts is omitted because this endpoint does not
-  // expose a featured flag or a separate featured-products collection.
-  const dealProducts = [...mobiles, ...laptops, ...fashion]
+  // Deals use only API-sourced products and validated real prices.
+  const dealProducts = [
+    ...homepageMobiles,
+    ...homepageLaptops,
+    ...homepageFashion,
+  ]
     .filter(
       (product) =>
         typeof product.originalPrice === "number" &&
@@ -63,7 +84,7 @@ async function HomepageCatalogueSections() {
       <Hero product={hero} />
       <DealsSection products={dealProducts} />
       <ElectronicsSection products={electronicsProducts} />
-      <FashionSection products={fashion} />
+      <FashionSection products={homepageFashion} />
     </>
   );
 }
