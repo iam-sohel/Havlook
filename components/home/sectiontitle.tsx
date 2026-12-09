@@ -1,86 +1,47 @@
 "use client";
 
-import { Box, Button, Typography } from "@mui/material";
-import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
+import { Box, Typography } from "@mui/material";
 
 interface Props {
   title: string;
 }
 
-/**
- * HAVLOOK — Reusable section heading.
- *
- * Presentation-only component: a consistent heading treatment used across
- * the homepage sections. It has NO navigation behavior (and deliberately
- * keeps it that way — no links, no invented business logic).
- */
 export default function SectionTitle({ title }: Props) {
   return (
     <Box
       sx={{
         display: "flex",
-        justifyContent: "space-between",
         alignItems: "center",
-        gap: 2,
-        mb: { xs: 2, md: 3 },
+        gap: 1.5,
+        minWidth: 0,
+        mb: { xs: 2, md: 2.75 },
       }}
     >
       <Box
+        aria-hidden
         sx={{
-          display: "flex",
-          alignItems: "center",
-          gap: 1.5,
-          minWidth: 0,
-        }}
-      >
-        {/* Orange accent tick — consistent section identity across the page */}
-        <Box
-          aria-hidden
-          sx={{
-            width: 4,
-            height: { xs: 22, md: 26 },
-            borderRadius: 100,
-            bgcolor: "primary.main",
-            flexShrink: 0,
-          }}
-        />
-
-        <Typography
-          variant="h5"
-          component="h2"
-          sx={{
-            fontWeight: 700,
-            letterSpacing: "-0.01em",
-            color: "text.primary",
-          }}
-        >
-          {title}
-        </Typography>
-      </Box>
-
-      <Button
-        variant="outlined"
-        size="small"
-        endIcon={
-          <ArrowForwardIosIcon sx={{ fontSize: 12 }} />
-        }
-        sx={{
-          borderRadius: 100,
-          fontWeight: 700,
-          px: 2,
-          py: 0.5,
-          borderColor: "divider",
-          color: "text.primary",
+          width: 4,
+          height: { xs: 24, md: 29 },
+          borderRadius: 99,
+          bgcolor: "primary.main",
           flexShrink: 0,
-          "&:hover": {
-            borderColor: "primary.main",
-            bgcolor: "action.hover",
-            color: "primary.dark",
-          },
+          boxShadow: "0 0 0 4px rgba(241, 90, 41, 0.08)",
+        }}
+      />
+      <Typography
+        variant="h5"
+        component="h2"
+        sx={{
+          minWidth: 0,
+          fontWeight: 800,
+          fontSize: { xs: "1.12rem", sm: "1.3rem", md: "1.5rem" },
+          letterSpacing: "-0.025em",
+          lineHeight: 1.2,
+          color: "text.primary",
         }}
       >
-        View All
-      </Button>
+        {title}
+      </Typography>
     </Box>
   );
 }

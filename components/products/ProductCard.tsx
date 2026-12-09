@@ -168,6 +168,10 @@ export default function ProductCard({
         transition: "transform .25s ease, box-shadow .25s ease",
         border: "1px solid",
         borderColor: "divider",
+        width: "100%",
+        minWidth: 0,
+        maxWidth: "100%",
+        boxSizing: "border-box",
         height: "100%",
         display: "flex",
         flexDirection: "column",
@@ -361,6 +365,7 @@ export default function ProductCard({
               px: { xs: 1.25, sm: 2 },
               pb: { xs: 1.5, sm: 2 },
               flex: 1,
+              minWidth: 0,
               display: "flex",
               flexDirection: "column",
               gap: 1,
@@ -390,13 +395,17 @@ export default function ProductCard({
         >
           <Typography
             sx={{
-              fontWeight: 600,
+              fontWeight: 650,
               mt: 0.5,
+              minWidth: 0,
               minHeight: { xs: 36, sm: 44 },
+              lineHeight: 1.4,
               display: "-webkit-box",
               WebkitLineClamp: 2,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
+              overflowWrap: "anywhere",
+              wordBreak: "normal",
             }}
           >
             {title}
