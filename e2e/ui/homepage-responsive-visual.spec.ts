@@ -51,7 +51,7 @@ test("Homepage responsive layout stays within viewport and captures visual evide
         document.querySelectorAll<HTMLUListElement>('ul[aria-label="Products"]'),
       );
 
-      const rect = (element: Element | null) => {
+      const rect = (element: Element | null | undefined) => {
         if (!element) return null;
         const box = element.getBoundingClientRect();
         return {
