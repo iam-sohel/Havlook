@@ -62,7 +62,7 @@ test("a newer search aborts stale product enrichment and keeps the newer results
 
       // Keep the first query's enrichment pending while the user starts
       // another search. Its browser request should be aborted by the store.
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      await new Promise((resolve) => setTimeout(resolve, 10000));
 
       try {
         await route.fulfill({
@@ -113,6 +113,12 @@ test("a newer search aborts stale product enrichment and keeps the newer results
   await page.goto("/search?q=first-term");
 
   await firstDetailStarted;
+
+  // Search summaries must be visible while the product detail request is
+  // intentionally held open. This fails if the page waits for enrichment.
+  await expect(
+    page.getByText("First-Term Stale Product", { exact: true }),
+  ).toBeVisible({ timeout: 2000 });
 
   const search = page.getByPlaceholder(
     "Search for Products, Brands and More",

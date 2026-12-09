@@ -65,7 +65,8 @@ const quickLinks = [
 
 export default function AccountPage() {
   const router = useRouter();
-  const { checking, authed } = useRequireAuth("/account");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { checking, authed } = useRequireAuth("/account", !isLoggingOut);
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
@@ -269,6 +270,7 @@ export default function AccountPage() {
   };
 
   const handleLogout = () => {
+    setIsLoggingOut(true);
     logout();
     router.replace("/");
   };

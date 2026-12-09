@@ -280,7 +280,7 @@ export default function OrderDetailsPage() {
               sx={{ mb: 2 }}
               size="small"
             >
-              Back to My Orders Back to My Orders
+              Back to My Orders
             </Button>
 
             <Box
