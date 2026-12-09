@@ -3,14 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  Box,
-  Typography,
-  Button,
-  Stack,
-} from "@mui/material";
+import { Box, Typography, Button, Stack } from "@mui/material";
 import { formatPrice } from "@/utils/formatPrice";
-
 import { getProductImage, PRODUCT_PLACEHOLDER } from "@/utils/productImages";
 import type { Product } from "@/types/product";
 
@@ -18,16 +12,6 @@ interface Props {
   product: Product;
 }
 
-/**
- * HAVLOOK — Home hero banner.
- *
- * Receives a backend-sourced product as a prop and renders a
- * premium-minimalist banner. The product slug drives the CTA
- * navigation.
- *
- * This is a client component because MUI's Button uses the
- * Next.js Link component through the component prop.
- */
 export default function Hero({ product }: Props) {
   const title = product.title?.trim() || "Discover something you'll love";
   const description =
@@ -35,13 +19,12 @@ export default function Hero({ product }: Props) {
     "Explore this product and discover more from our collection.";
 
   const offerPrice = formatPrice(product.price);
-  const originalPrice = formatPrice(
-    product.originalPrice ?? product.price,
-  );
+  const originalPrice = formatPrice(product.originalPrice ?? product.price);
   const discountPct = product.discount
     ? Math.round(
-        ((product.originalPrice ?? product.price) - product.price) /
-          (product.originalPrice ?? product.price) * 100,
+        (((product.originalPrice ?? product.price) - product.price) /
+          (product.originalPrice ?? product.price)) *
+          100,
       )
     : 0;
 
@@ -54,73 +37,92 @@ export default function Hero({ product }: Props) {
       component="section"
       aria-label="Featured offer"
       sx={{
-        width: "100%",
-        bgcolor: "background.paper",
+        width: "calc(100% - 24px)",
+        maxWidth: 1440,
+        mx: "auto",
+        mt: { xs: 1.5, sm: 2.5, md: 3 },
         color: "text.primary",
-        mt: { xs: 2, md: 3 },
-        borderRadius: 3,
+        borderRadius: { xs: 3, md: 4 },
         overflow: "hidden",
+        border: "1px solid",
+        borderColor: "divider",
+        background:
+          "linear-gradient(115deg, #fffaf4 0%, #fff 54%, #f7eee5 100%)",
+        boxShadow: { xs: 1, md: 2 },
       }}
     >
       <Box
         sx={{
-          maxWidth: "1400px",
+          maxWidth: 1400,
           mx: "auto",
-          px: { xs: 2, sm: 3, md: 5 },
-          pt: { xs: 2.5, sm: 3, md: 4.5 },
-          pb: { xs: 4, sm: 4.5, md: 6 },
+          px: { xs: 2, sm: 3.5, md: 6 },
+          py: { xs: 3, sm: 4, md: 6 },
           display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            md: "1.05fr 1fr",
-          },
+          gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, 0.92fr)" },
           alignItems: "center",
-          gap: { xs: 2.5, md: 6 },
+          gap: { xs: 3, md: 6 },
         }}
       >
-        {/* Left — copy block */}
         <Stack
-          spacing={1.25}
+          spacing={{ xs: 1.5, md: 2 }}
           sx={{
-            textAlign: {
-              xs: "center",
-              md: "left",
-            },
-            alignItems: {
-              xs: "center",
-              md: "flex-start",
-            },
+            minWidth: 0,
+            textAlign: { xs: "center", md: "left" },
+            alignItems: { xs: "center", md: "flex-start" },
           }}
         >
+          <Box
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 1,
+              px: 1.4,
+              py: 0.65,
+              borderRadius: 99,
+              bgcolor: "rgba(241, 90, 41, 0.09)",
+              color: "primary.dark",
+              fontSize: "0.72rem",
+              fontWeight: 800,
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+            }}
+          >
+            <Box
+              aria-hidden
+              sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: "primary.main" }}
+            />
+            Handpicked for you
+          </Box>
+
           <Typography
-            variant="h5"
+            variant="h1"
             component="h1"
             sx={{
-              fontWeight: 700,
-              fontSize: {
-                xs: "1.25rem",
-                sm: "1.5rem",
-                md: "2rem",
-              },
-              lineHeight: 1.3,
-              letterSpacing: "-0.01em",
-              color: "text.primary",
-              mb: 1,
+              width: "100%",
+              maxWidth: 620,
+              fontWeight: 800,
+              fontSize: { xs: "1.7rem", sm: "2.25rem", md: "3.25rem" },
+              lineHeight: { xs: 1.16, md: 1.08 },
+              letterSpacing: "-0.045em",
+              color: "#211b17",
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: { xs: 3, md: 3 },
+              overflow: "hidden",
+              overflowWrap: "anywhere",
+              wordBreak: "normal",
             }}
           >
             {title}
           </Typography>
 
           <Typography
-            variant="body2"
             sx={{
-              fontSize: {
-                xs: "0.875rem",
-                md: "1rem",
-              },
-              lineHeight: 1.6,
+              width: "100%",
+              maxWidth: 470,
+              fontSize: { xs: "0.9rem", md: "1.02rem" },
+              lineHeight: 1.75,
               color: "text.secondary",
-              maxWidth: 440,
             }}
           >
             {description}
@@ -130,29 +132,24 @@ export default function Hero({ product }: Props) {
             direction="row"
             spacing={1.5}
             sx={{
-              alignItems: "baseline",
+              width: "100%",
+              alignItems: "center",
               pt: 0.5,
               flexWrap: "wrap",
-              rowGap: 0.75,
-              justifyContent: {
-                xs: "center",
-                md: "flex-start",
-              },
+              rowGap: 1.25,
+              justifyContent: { xs: "center", md: "flex-start" },
             }}
           >
             {discountPct > 0 && (
               <Box
                 sx={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 0.3,
-                  bgcolor: "action.hover",
-                  color: "primary.main",
-                  px: 1,
-                  py: 0.3,
-                  borderRadius: 1,
-                  fontWeight: 600,
-                  fontSize: "0.75rem",
+                  px: 1.25,
+                  py: 0.55,
+                  borderRadius: 1.5,
+                  bgcolor: "rgba(241, 90, 41, 0.1)",
+                  color: "primary.dark",
+                  fontWeight: 800,
+                  fontSize: "0.78rem",
                 }}
               >
                 {discountPct}% OFF
@@ -161,31 +158,28 @@ export default function Hero({ product }: Props) {
 
             <Typography
               sx={{
-                fontWeight: 600,
-                fontSize: {
-                  xs: "1.5rem",
-                  md: "1.875rem",
-                },
-                color: "primary.main",
+                fontWeight: 800,
+                fontSize: { xs: "1.65rem", md: "2rem" },
+                letterSpacing: "-0.04em",
+                color: "primary.dark",
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               {offerPrice}
             </Typography>
 
-            {product.originalPrice &&
-              product.originalPrice > product.price && (
+            {product.originalPrice && product.originalPrice > product.price && (
               <Typography
-                variant="body2"
                 sx={{
                   color: "text.secondary",
                   textDecoration: "line-through",
-                  fontSize: "0.875rem",
-                  mr: 1,
+                  fontSize: "0.95rem",
+                  fontVariantNumeric: "tabular-nums",
                 }}
               >
                 {originalPrice}
               </Typography>
-              )}
+            )}
 
             <Button
               component={Link}
@@ -194,11 +188,15 @@ export default function Hero({ product }: Props) {
               size="large"
               disableElevation
               sx={{
-                fontWeight: 700,
-                px: 3,
-                minHeight: 44,
-                borderRadius: 2,
-                mt: 1,
+                minHeight: 48,
+                px: 3.5,
+                borderRadius: 2.5,
+                fontWeight: 800,
+                textTransform: "none",
+                boxShadow: "0 8px 20px rgba(241, 90, 41, 0.2)",
+                "&:hover": {
+                  boxShadow: "0 10px 24px rgba(241, 90, 41, 0.28)",
+                },
               }}
             >
               Shop now
@@ -206,15 +204,37 @@ export default function Hero({ product }: Props) {
           </Stack>
         </Stack>
 
-        {/* Right — product showcase stage */}
         <Box
           sx={{
             position: "relative",
-            height: { xs: 190, sm: 230, md: 260 },
+            minWidth: 0,
+            height: { xs: 220, sm: 280, md: 360 },
             borderRadius: 3,
-            bgcolor: "background.paper",
             overflow: "hidden",
-            boxShadow: 1,
+            background:
+              "radial-gradient(circle at 50% 45%, #ffffff 0%, #fff7ef 48%, #f3e7dc 100%)",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              width: { xs: 180, md: 260 },
+              height: { xs: 180, md: 260 },
+              borderRadius: "50%",
+              border: "1px solid rgba(241, 90, 41, 0.14)",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+            },
+            "&::after": {
+              content: '""',
+              position: "absolute",
+              width: { xs: 140, md: 210 },
+              height: { xs: 140, md: 210 },
+              borderRadius: "50%",
+              border: "1px solid rgba(241, 90, 41, 0.1)",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+            },
           }}
         >
           <Image
@@ -222,15 +242,10 @@ export default function Hero({ product }: Props) {
             alt={title}
             fill
             priority
-            sizes="(max-width: 900px) 100vw, 540px"
-            style={{
-              objectFit: "contain",
-              padding: "20px",
-            }}
+            sizes="(max-width: 900px) 100vw, 600px"
+            style={{ objectFit: "contain", padding: "24px", zIndex: 1 }}
             onError={() => {
-              if (image !== PRODUCT_PLACEHOLDER) {
-                setFailedImage(image);
-              }
+              if (image !== PRODUCT_PLACEHOLDER) setFailedImage(image);
             }}
           />
         </Box>
