@@ -101,3 +101,32 @@ body.no-transitions *::after {
     padding-bottom: 64px;
   }
 }
+
+
+/* Keep the customer navigation breakpoint deterministic during App Router
+   client-side transitions. MUI responsive styles remain the default; these
+   guards prevent stale mobile navigation from covering desktop controls. */
+@media (min-width: 900px) {
+  .havlook-mobile-navbar,
+  .havlook-mobile-bottom-nav {
+    display: none !important;
+  }
+
+  .havlook-desktop-navbar {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 899.95px) {
+  .havlook-desktop-navbar {
+    display: none !important;
+  }
+
+  .havlook-mobile-navbar {
+    display: block !important;
+  }
+
+  .havlook-mobile-bottom-nav {
+    display: flex !important;
+  }
+}
