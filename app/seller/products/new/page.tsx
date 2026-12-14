@@ -342,17 +342,11 @@ export default function NewSellerProductPage() {
       }
       skus.add(normalizedSku);
 
-      const attributes = variant.attributes.filter(
-        (attr) => attr.attributeName.trim() && attr.attributeValue.trim(),
-      );
-      if (attributes.length === 0) {
-        return `Variant ${i + 1}: at least one attribute is required.`;
-      }
-
       const attributeNames = new Set<string>();
       for (const attribute of variant.attributes) {
         const attributeName = attribute.attributeName.trim();
         const attributeValue = attribute.attributeValue.trim();
+
         if (!attributeName && !attributeValue) continue;
         if (!attributeName || !attributeValue) {
           return `Variant ${i + 1}: attribute names and values are required.`;
@@ -363,6 +357,13 @@ export default function NewSellerProductPage() {
           return `Variant ${i + 1}: duplicate attribute name.`;
         }
         attributeNames.add(normalizedAttribute);
+      }
+
+      const hasCompleteAttribute = variant.attributes.some(
+        (attr) => attr.attributeName.trim() && attr.attributeValue.trim(),
+      );
+      if (!hasCompleteAttribute) {
+        return `Variant ${i + 1}: at least one attribute is required.`;
       }
 
       const mrp = Number(variant.mrp);
