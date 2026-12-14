@@ -31,11 +31,12 @@ export default function WishlistButton({
   // even for a logged-in user, so wait before judging authentication.
   const authReady = useAuthHydrated();
 
-  const has = useWishlistStore((state) => state.has);
+  const liked = useWishlistStore((state) =>
+    state.items.some((item) => item.productId === Number(productId)),
+  );
   const add = useWishlistStore((state) => state.add);
   const remove = useWishlistStore((state) => state.remove);
 
-  const liked = has(productId);
 
   const handleClick = () => {
     // Not yet hydrated: the persisted session hasn't been read yet,
