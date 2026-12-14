@@ -89,7 +89,7 @@ export default function BottomNav({ className }: BottomNavProps) {
 
   return (
     <BottomNavigation
-      className={className}
+      className={["havlook-mobile-bottom-nav", className].filter(Boolean).join(" ")}
       value={activeIndex}
       showLabels
       sx={{
