@@ -88,13 +88,14 @@ export default function ProductCard({
   // even for a logged-in user, so wait before judging authentication.
   const authReady = useAuthHydrated();
 
-  const has = useWishlistStore((state) => state.has);
+  const isWishlisted = useWishlistStore((state) =>
+    state.items.some((item) => item.productId === Number(id)),
+  );
   const addToWishlistAction = useWishlistStore((state) => state.add);
   const removeFromWishlistAction = useWishlistStore(
     (state) => state.remove,
   );
 
-  const isWishlisted = has(id);
 
   // The grid card has no variant selection, but the backend requires a
   // specific variant to add to the cart. Send the shopper to the product
