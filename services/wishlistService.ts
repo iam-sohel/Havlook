@@ -22,9 +22,13 @@ import { apiRequest, type ApiResult } from "@/lib/api";
 export interface WishlistResponseDTO {
   wishlistId: number;
   productId: number;
+  /** Concrete variant stored by the backend and required by cart mutations. */
+  variantId?: number | string;
+  /** Canonical product route; never infer a route from the numeric product ID. */
+  slug?: string;
   productName: string;
   productDescription?: string;
-  price?: number;
+  price?: number | null;
   imageUrl?: string | null;
   /** ISO date string from the server. */
   addedAt: string;

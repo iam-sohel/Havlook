@@ -44,10 +44,8 @@ import {
    ───────────────────────────────────────────────────────────────────── */
 
 /**
- * UI-facing wishlist item. The backend never returns `slug`, `brand`,
- * `originalPrice`, `variantId`, or `variantLabel` — those stay optional
- * and are populated by product-detail fetchers added in later
- * checkpoints. The wishlist page is tolerant of their absence.
+ * UI-facing wishlist item. The backend now returns the canonical product
+ * slug and saved variant ID; optional display-only fields remain optional.
  */
 export interface WishlistItem {
   /** Stable identity for React keys and the wishlist line itself. */
@@ -71,7 +69,9 @@ function toView(dto: WishlistResponseDTO): WishlistItem {
     productId: dto.productId,
     title: dto.productName,
     image: dto.imageUrl ?? "",
-    price: typeof dto.price === "number" ? dto.price : 0,
+    price: typeof dto.price === "number" && Number.isFinite(dto.price) ? dto.price : 0,
+    slug: dto.slug || undefined,
+    variantId: dto.variantId ?? undefined,
     addedAt: dto.addedAt,
   };
 }

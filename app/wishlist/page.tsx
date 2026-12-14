@@ -84,12 +84,9 @@ export default function WishlistPage() {
        * Fallback when legacy wishlist metadata does not
        * contain the product slug.
        */
-      router.push(
-        "/products/" +
-          encodeURIComponent(
-            String(item.productId)
-          )
-      );
+      // Product IDs are not valid PDP route keys. If legacy data has no
+      // slug, send the shopper to the catalogue rather than a guaranteed 404.
+      router.push("/products");
 
       return;
     }
@@ -234,16 +231,15 @@ export default function WishlistPage() {
                   )}
 
                   <Typography
-                    color="primary"
+                    color={item.price > 0 ? "primary" : "text.secondary"}
                     sx={{
                       fontWeight: 700,
                       mt: 1,
                     }}
                   >
-                    ₹
-                    {Number(
-                      item.price || 0
-                    ).toLocaleString()}
+                    {item.price > 0
+                      ? "₹" + item.price.toLocaleString("en-IN")
+                      : "Price unavailable"}
                   </Typography>
                 </Box>
 
