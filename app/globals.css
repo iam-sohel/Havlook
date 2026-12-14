@@ -101,3 +101,32 @@ body.no-transitions *::after {
     padding-bottom: 64px;
   }
 }
+
+
+/* Explicit viewport guard for the responsive site navigation.
+   Keep the desktop and mobile navigation mutually exclusive even if
+   component styles are rehydrated or restored during client navigation. */
+@media (min-width: 900px) {
+  .havlook-mobile-navbar,
+  .havlook-mobile-bottom-nav {
+    display: none !important;
+  }
+
+  .havlook-desktop-navbar {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 899.95px) {
+  .havlook-desktop-navbar {
+    display: none !important;
+  }
+
+  .havlook-mobile-navbar {
+    display: block !important;
+  }
+
+  .havlook-mobile-bottom-nav {
+    display: flex !important;
+  }
+}

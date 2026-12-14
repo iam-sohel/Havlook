@@ -79,7 +79,7 @@ export default function BottomNav({ className }: BottomNavProps) {
   } else if (pathname.startsWith("/products/")) {
     activeIndex = -1;
   } else if (pathname === "/search") {
-    activeIndex = 0;
+    activeIndex = -1;
   } else if (
     pathname === "/checkout" ||
     pathname === "/order-success"

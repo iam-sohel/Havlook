@@ -398,6 +398,10 @@ const useSearchStore =
           }
 
           products = deduplicateProducts(response.data);
+          // The search endpoint already supplies the summary fields used by
+          // result cards. Do not fan out to one /details request per hit:
+          // product detail data is fetched only when a shopper opens a PDP.
+          alreadyDetailed = true;
         } else {
           /*
            * Empty query with a category filter uses one bounded catalogue page.
