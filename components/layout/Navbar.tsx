@@ -203,6 +203,7 @@ export default function Navbar() {
           Preserves the existing desktop layout.
           ============================================================ */}
       <Toolbar
+        className="havlook-desktop-navbar"
         sx={{
           maxWidth: "1400px",
           width: "100%",
@@ -360,6 +361,7 @@ export default function Navbar() {
           MOBILE NAVBAR
           ============================================================ */}
       <Box
+        className="havlook-mobile-navbar"
         sx={{
           display: {
             xs: "block",
@@ -751,7 +753,7 @@ export default function Navbar() {
           MOBILE BOTTOM NAVIGATION
           Shown on mobile only; hidden on desktop (md+).
           ============================================================ */}
-      <BottomNav />
+      <BottomNav className="havlook-mobile-bottom-nav" />
     </AppBar>
   );
 }
