@@ -160,6 +160,16 @@ export default function SellerTopBar({ onOpenMobileNav }: SellerTopBarProps) {
           onClose={handleCloseMenu}
           anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
           transformOrigin={{ vertical: "top", horizontal: "right" }}
+          slotProps={{
+            paper: {
+              sx: {
+                bgcolor: "background.paper",
+                backgroundImage: "none",
+                opacity: 1,
+                boxShadow: 6,
+              },
+            },
+          }}
         >
           <Box sx={{ px: 2, py: 1, maxWidth: 240 }}>
             <Typography
