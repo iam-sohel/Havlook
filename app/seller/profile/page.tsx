@@ -413,6 +413,14 @@ export default function SellerProfilePage() {
                 variant="contained"
                 onClick={() => void handleSave()}
                 disabled={saving || !businessName.trim()}
+                sx={{
+                  minHeight: 44,
+                  "&.Mui-disabled": {
+                    bgcolor: "action.disabledBackground",
+                    color: "text.disabled",
+                    boxShadow: "none",
+                  },
+                }}
               >
                 {saving ? "Saving…" : "Save Changes"}
               </Button>
