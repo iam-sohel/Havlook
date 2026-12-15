@@ -24,7 +24,7 @@ import {
   getSellerAnalytics,
   type SellerAnalyticsResponse,
 } from "@/services/sellerAnalyticsService";
-import { formatAmount, formatCount } from "@/utils/formatAmount";
+import { formatINRAmount, formatCount } from "@/utils/formatAmount";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -231,7 +231,7 @@ export default function SellerAnalyticsPage() {
             <Grid container spacing={3}>
               <OverviewStat
                 label="Total sales"
-                value={formatAmount(analytics.overview?.totalSales)}
+                value={formatINRAmount(analytics.overview?.totalSales)}
               />
               <OverviewStat
                 label="Orders"
@@ -243,7 +243,7 @@ export default function SellerAnalyticsPage() {
               />
               <OverviewStat
                 label="Average order value"
-                value={formatAmount(analytics.overview?.averageOrderValue)}
+                value={formatINRAmount(analytics.overview?.averageOrderValue)}
               />
             </Grid>
           </CardContent>
@@ -384,7 +384,7 @@ export default function SellerAnalyticsPage() {
                         variant="body2"
                         sx={{ display: { xs: "none", sm: "block" } }}
                       >
-                        {formatAmount(day.sales)} · {formatCount(day.unitsSold)}{" "}
+                        {formatINRAmount(day.sales)} · {formatCount(day.unitsSold)}{" "}
                         units
                       </Typography>
                       <Typography
@@ -392,7 +392,7 @@ export default function SellerAnalyticsPage() {
                         color="text.secondary"
                         sx={{ display: { xs: "block", sm: "none" } }}
                       >
-                        {formatAmount(day.sales)} · {formatCount(day.unitsSold)}{" "}
+                        {formatINRAmount(day.sales)} · {formatCount(day.unitsSold)}{" "}
                         units
                       </Typography>
                     </Box>
@@ -433,7 +433,7 @@ export default function SellerAnalyticsPage() {
                     </Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                       {formatCount(product.unitsSold)} units ·{" "}
-                      {formatAmount(product.sales)}
+                      {formatINRAmount(product.sales)}
                     </Typography>
                   </Box>
                 ))}
