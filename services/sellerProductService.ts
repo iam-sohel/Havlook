@@ -100,7 +100,10 @@ export async function createProduct(
     form.append("images", image);
   }
 
-  const res = await apiRequest<SellerProductResponse>(ENDPOINT, {
+  const res = await apiRequest<
+    | SellerProductResponse
+    | { success?: boolean; message?: string; data?: SellerProductResponse | null }
+  >(ENDPOINT, {
     method: "POST",
     body: form,
     signal,
@@ -108,7 +111,25 @@ export async function createProduct(
 
   if (!res.ok) return res;
 
-  if (!res.data || typeof res.data !== "object") {
+  // The API may return either the product directly or the standard
+  // { success, data } envelope. Normalize both shapes at this boundary so
+  // callers always receive the product itself.
+  const responseData = res.data;
+  const product = (
+    responseData &&
+    typeof responseData === "object" &&
+    "data" in responseData
+      ? responseData.data
+      : responseData
+  ) as SellerProductResponse | null | undefined;
+
+  if (
+    !product ||
+    typeof product !== "object" ||
+    typeof product.name !== "string" ||
+    !product.name.trim() ||
+    !Number.isFinite(Number(product.id))
+  ) {
     return {
       ok: false,
       status: res.status,
@@ -116,7 +137,11 @@ export async function createProduct(
     };
   }
 
-  return { ok: true, status: res.status, data: res.data };
+  return {
+    ok: true,
+    status: res.status,
+    data: { ...product, id: Number(product.id) },
+  };
 }
 
 export type { ApiResult };
