@@ -38,7 +38,7 @@ import {
   type SellerEarningSort,
   type SellerEarningSummary,
 } from "@/services/sellerEarningService";
-import { formatAmount, formatCount, formatDateTime } from "@/utils/formatAmount";
+import { formatINRAmount, formatCount, formatDateTime } from "@/utils/formatAmount";
 
 const PAGE_SIZES = [10, 20, 50];
 
@@ -143,7 +143,7 @@ function EarningDetailDialog({
                   Gross
                 </Typography>
                 <Typography variant="body1" sx={{ fontWeight: 700 }}>
-                  {formatAmount(earning.grossAmount)}
+                  {formatINRAmount(earning.grossAmount)}
                 </Typography>
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -151,7 +151,7 @@ function EarningDetailDialog({
                   Commission
                 </Typography>
                 <Typography variant="body1" sx={{ fontWeight: 700 }}>
-                  {formatAmount(earning.commissionAmount)}
+                  {formatINRAmount(earning.commissionAmount)}
                 </Typography>
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -159,7 +159,7 @@ function EarningDetailDialog({
                   Net
                 </Typography>
                 <Typography variant="body1" sx={{ fontWeight: 700 }}>
-                  {formatAmount(earning.netAmount)}
+                  {formatINRAmount(earning.netAmount)}
                 </Typography>
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -304,43 +304,43 @@ export default function SellerEarningsPage() {
             <Grid size={{ xs: 6, sm: 4, md: 3 }}>
               <StatCard
                 label="Net earnings"
-                value={formatAmount(summary.totalNetAmount)}
+                value={formatINRAmount(summary.totalNetAmount)}
               />
             </Grid>
             <Grid size={{ xs: 6, sm: 4, md: 3 }}>
               <StatCard
                 label="Available"
-                value={formatAmount(summary.availableAmount)}
+                value={formatINRAmount(summary.availableAmount)}
               />
             </Grid>
             <Grid size={{ xs: 6, sm: 4, md: 3 }}>
               <StatCard
                 label="Pending"
-                value={formatAmount(summary.pendingAmount)}
+                value={formatINRAmount(summary.pendingAmount)}
               />
             </Grid>
             <Grid size={{ xs: 6, sm: 4, md: 3 }}>
               <StatCard
                 label="Paid"
-                value={formatAmount(summary.paidAmount)}
+                value={formatINRAmount(summary.paidAmount)}
               />
             </Grid>
             <Grid size={{ xs: 6, sm: 4, md: 3 }}>
               <StatCard
                 label="Gross"
-                value={formatAmount(summary.totalGrossAmount)}
+                value={formatINRAmount(summary.totalGrossAmount)}
               />
             </Grid>
             <Grid size={{ xs: 6, sm: 4, md: 3 }}>
               <StatCard
                 label="Commission"
-                value={formatAmount(summary.totalCommissionAmount)}
+                value={formatINRAmount(summary.totalCommissionAmount)}
               />
             </Grid>
             <Grid size={{ xs: 6, sm: 4, md: 3 }}>
               <StatCard
                 label="Refunded"
-                value={formatAmount(summary.refundedAmount)}
+                value={formatINRAmount(summary.refundedAmount)}
               />
             </Grid>
             <Grid size={{ xs: 6, sm: 4, md: 3 }}>
@@ -442,15 +442,15 @@ export default function SellerEarningsPage() {
                     sx={{ alignItems: { xs: "stretch", sm: "center" } }}
                   >
                     <Typography variant="body1" sx={{ fontWeight: 700 }}>
-                      Net {formatAmount(earning.netAmount)}
+                      Net {formatINRAmount(earning.netAmount)}
                     </Typography>
                     <Typography
                       variant="caption"
                       color="text.secondary"
                       sx={{ flexGrow: 1 }}
                     >
-                      Gross {formatAmount(earning.grossAmount)} · Commission{" "}
-                      {formatAmount(earning.commissionAmount)}
+                      Gross {formatINRAmount(earning.grossAmount)} · Commission{" "}
+                      {formatINRAmount(earning.commissionAmount)}
                     </Typography>
 
                     <Box
