@@ -507,6 +507,20 @@ function LoginPageContent() {
               Create account
             </Link>
           </Typography>
+
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ textAlign: "center" }}
+          >
+            Selling on HavLook?{" "}
+            <Link
+              href="/seller/login"
+              style={{ textDecoration: "none", fontWeight: 600 }}
+            >
+              Seller sign in
+            </Link>
+          </Typography>
         </Stack>
       </AuthCard>
   );
