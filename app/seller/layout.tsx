@@ -47,9 +47,29 @@ function SellerProtectedShell({
     );
   }
 
-  // Non-sellers (customers/admins) are being redirected by the guard.
+  // Keep a visible transition state while the route guard redirects
+  // guests and non-seller accounts. Returning null here caused a blank page
+  // during fresh unauthenticated visits to /seller.
   if (!isSeller) {
-    return null;
+    return (
+      <Box
+        role="status"
+        aria-live="polite"
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 2,
+          minHeight: "100dvh",
+          bgcolor: "background.default",
+          color: "text.secondary",
+        }}
+      >
+        <CircularProgress />
+        <Box component="span">Redirecting to seller sign in…</Box>
+      </Box>
+    );
   }
 
   return (
