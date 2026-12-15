@@ -576,6 +576,22 @@ export default function NewSellerProductPage() {
                   value={brandId}
                   onChange={(e) => setBrandId(e.target.value)}
                   disabled={saving}
+                  slotProps={{
+                    select: {
+                      MenuProps: {
+                        slotProps: {
+                          paper: {
+                            sx: {
+                              bgcolor: "background.paper",
+                              backgroundImage: "none",
+                              opacity: 1,
+                              boxShadow: 6,
+                            },
+                          },
+                        },
+                      },
+                    },
+                  }}
                 >
                   {activeBrands.map((b) => (
                     <MenuItem key={b.id} value={String(b.id)}>
