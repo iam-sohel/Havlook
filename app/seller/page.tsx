@@ -18,6 +18,7 @@ import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import PaymentsIcon from "@mui/icons-material/Payments";
+import ReplayIcon from "@mui/icons-material/Replay";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 
 import useAuthStore from "@/store/authStore";
@@ -33,7 +34,7 @@ import {
   type SellerDashboardResponse,
 } from "@/services/sellerDashboardService";
 import {
-  formatAmount,
+  formatINRAmount,
   formatCount,
   formatDateTime,
 } from "@/utils/formatAmount";
@@ -147,20 +148,21 @@ export default function SellerDashboardPage() {
           <Grid size={{ xs: 12, sm: 4 }}>
             <StatCard
               icon={<PaymentsIcon />}
-              value={formatAmount(dashboard.sales?.totalSalesAmount)}
+              value={formatINRAmount(dashboard.sales?.totalSalesAmount)}
               label="Total sales"
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 4 }}>
             <StatCard
               icon={<ShoppingBagIcon />}
-              value={formatAmount(dashboard.sales?.deliveredSalesAmount)}
+              value={formatINRAmount(dashboard.sales?.deliveredSalesAmount)}
               label="Delivered sales"
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 4 }}>
             <StatCard
-              value={formatAmount(dashboard.sales?.refundedSalesAmount)}
+              icon={<ReplayIcon />}
+              value={formatINRAmount(dashboard.sales?.refundedSalesAmount)}
               label="Refunded sales"
             />
           </Grid>

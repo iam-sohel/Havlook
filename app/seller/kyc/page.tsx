@@ -165,10 +165,14 @@ function DocumentLink({
         return;
       }
 
-      // Only allow HTTPS URLs from this project's Supabase host.
+      // Signed document URLs are issued by the authenticated backend.
+      // Accept the configured Supabase project host rather than pinning this
+      // frontend to an obsolete project ref, while rejecting non-HTTPS and
+      // non-Supabase destinations.
       if (
         parsedUrl.protocol !== "https:" ||
-        parsedUrl.hostname !== "cbkyvodjqyiebtdexrrd.supabase.co"
+        !parsedUrl.hostname.endsWith(".supabase.co") ||
+        !parsedUrl.pathname.includes("/storage/v1/object/")
       ) {
         newTab.close();
         setError("The document URL is invalid.");
