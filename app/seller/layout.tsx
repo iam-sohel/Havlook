@@ -67,7 +67,7 @@ function SellerProtectedShell({
         }}
       >
         <CircularProgress />
-        <Box component="span">Redirecting to seller sign in…</Box>
+        <Box component="span">Redirecting…</Box>
       </Box>
     );
   }
