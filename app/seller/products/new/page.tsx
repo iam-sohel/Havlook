@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -139,6 +139,16 @@ export default function NewSellerProductPage() {
   const [createdName, setCreatedName] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<number | null>(null);
   const [imagesInputKey, setImagesInputKey] = useState(0);
+  const formErrorRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!formError) return;
+    formErrorRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+    formErrorRef.current?.focus();
+  }, [formError]);
 
   const activeCategories = categories.filter((category) =>
     isActiveOption(category.status),
@@ -497,7 +507,17 @@ export default function NewSellerProductPage() {
 
         {saveError && <Alert severity="error">{saveError}</Alert>}
 
-        {formError && <Alert severity="error">{formError}</Alert>}
+        {formError && (
+          <Alert
+            ref={formErrorRef}
+            severity="error"
+            role="alert"
+            tabIndex={-1}
+            sx={{ scrollMarginTop: 24 }}
+          >
+            {formError}
+          </Alert>
+        )}
 
         {/* ── Basics ────────────────────────────────────────────────── */}
         <Card>
@@ -880,7 +900,7 @@ export default function NewSellerProductPage() {
                     }}
                   >
                     <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                      Attributes
+                      Attributes *
                     </Typography>
                     <Button
                       size="small"
