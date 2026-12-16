@@ -199,10 +199,11 @@ function normalizePage(value: ProductPageApiResponse): AdminProductPage {
     ? value.content.map(normalizeProduct)
     : [];
 
-  const page = toNumber(value.page);
-  const size = toNumber(value.size);
-  const totalElements = toNumber(value.totalElements);
-  const totalPages = toNumber(value.totalPages);
+  const nestedPage = isRecord(value.page) ? value.page : {};
+  const page = toNumber(value.number ?? nestedPage.number ?? value.pageNumber ?? (typeof value.page === "number" || typeof value.page === "string" ? value.page : 0));
+  const size = toNumber(value.size ?? nestedPage.size);
+  const totalElements = toNumber(value.totalElements ?? nestedPage.totalElements);
+  const totalPages = toNumber(value.totalPages ?? nestedPage.totalPages);
 
   return {
     content,
@@ -210,8 +211,8 @@ function normalizePage(value: ProductPageApiResponse): AdminProductPage {
     size: size || content.length,
     totalElements,
     totalPages,
-    first: value.first,
-    last: value.last,
+    first: typeof value.first === "boolean" ? value.first : typeof nestedPage.first === "boolean" ? nestedPage.first : undefined,
+    last: typeof value.last === "boolean" ? value.last : typeof nestedPage.last === "boolean" ? nestedPage.last : undefined,
   };
 }
 
