@@ -304,10 +304,15 @@ export default function AdminProductsPage() {
 
                   return (
                     <TableRow key={product.id} hover>
-                      <TableCell>
+                      <TableCell sx={{ maxWidth: 280, width: 280 }}>
                         <Typography
                           sx={{
                             fontWeight: 700,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
                             overflowWrap: "anywhere",
                           }}
                         >
@@ -319,7 +324,10 @@ export default function AdminProductsPage() {
                           color="text.secondary"
                           sx={{
                             display: "block",
-                            overflowWrap: "anywhere",
+                            maxWidth: 260,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {product.slug || "—"}
@@ -354,13 +362,13 @@ export default function AdminProductsPage() {
                         {formatDate(product.createdAt)}
                       </TableCell>
 
-                      <TableCell align="right">
+                      <TableCell align="right" sx={{ whiteSpace: "nowrap", minWidth: 190 }}>
                         <Box
                           sx={{
                             display: "flex",
                             gap: 1,
                             justifyContent: "flex-end",
-                            flexWrap: "wrap",
+                            flexWrap: "nowrap",
                           }}
                         >
                           <Button
