@@ -31,6 +31,8 @@ import AdminStatusChip, {
   type AdminStatusTone,
 } from "@/components/admin/AdminStatusChip";
 
+import { listAdminBrands } from "@/services/adminBrandService";
+
 import {
   deactivateAdminProduct,
   listAdminProducts,
@@ -76,16 +78,21 @@ export default function AdminProductsPage() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [totalElements, setTotalElements] = useState(0);
+  const [brandNames, setBrandNames] = useState<Record<number, string>>({});
 
   const loadProducts = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const result = await listAdminProducts(page, rowsPerPage);
+      const [result, brandPage] = await Promise.all([
+        listAdminProducts(page, rowsPerPage),
+        listAdminBrands(0, 100),
+      ]);
 
       setProducts(result.content);
       setTotalElements(result.totalElements);
+      setBrandNames(Object.fromEntries(brandPage.content.map((brand) => [brand.id, brand.name])));
     } catch (err) {
       setError(
         err instanceof Error
@@ -339,15 +346,15 @@ export default function AdminProductsPage() {
                       </TableCell>
 
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        Category #{product.categoryId}
+                        {product.categoryName || `Category #${product.categoryId}`}
                       </TableCell>
 
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        Subcategory #{product.subCategoryId}
+                        {product.subCategoryName || `Subcategory #${product.subCategoryId}`}
                       </TableCell>
 
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        Brand #{product.brandId}
+                        {brandNames[product.brandId] || `Brand #${product.brandId}`}
                       </TableCell>
 
                       <TableCell>
