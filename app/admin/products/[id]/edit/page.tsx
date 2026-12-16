@@ -9,7 +9,6 @@ import {
   CircularProgress,
   MenuItem,
   Paper,
-  Select,
   Stack,
   TextField,
   Typography,
@@ -92,7 +91,13 @@ export default function AdminProductEditPage() {
   }, [productId]);
 
   useEffect(() => {
-    void loadProduct();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void loadProduct();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadProduct]);
 
   const handleCategoryChange = async (value: string) => {
