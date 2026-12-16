@@ -201,16 +201,8 @@ function normalizeProduct(value: ProductApiResponse): AdminProduct {
 }
 
 function normalizePage(value: ProductPageApiResponse): AdminProductPage {
-  // The current public catalogue list endpoint filters to ACTIVE products
-  // (ProductServiceImpl.getAllProducts). Its ProductDetailsResponse omits the
-  // status field, so preserve that verified endpoint contract for list rows.
   const content = Array.isArray(value.content)
-    ? value.content.map((product) =>
-        normalizeProduct({
-          ...product,
-          status: product.status ?? "ACTIVE",
-        }),
-      )
+    ? value.content.map(normalizeProduct)
     : [];
 
   const nestedPage = isRecord(value.page) ? value.page : {};
@@ -398,7 +390,7 @@ export async function listAdminProducts(
   params.set("sort", "createdAt,desc");
 
   const data = await requestEnvelope<ProductPageApiResponse>(
-    `/api/v1/products?${params.toString()}`,
+    `/api/v1/products/admin?${params.toString()}`,
     { method: "GET" },
     "Failed to load products.",
   );
