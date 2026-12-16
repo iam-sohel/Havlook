@@ -142,7 +142,9 @@ interface ProductApiResponse {
 
 interface ProductPageApiResponse {
   content?: ProductApiResponse[];
-  page?: number | string;
+  page?: number | string | Record<string, unknown>;
+  number?: number | string;
+  pageNumber?: number | string;
   size?: number | string;
   totalElements?: number | string;
   totalPages?: number | string;
@@ -205,7 +207,7 @@ function normalizePage(value: ProductPageApiResponse): AdminProductPage {
     ? value.content.map(normalizeProduct)
     : [];
 
-  const nestedPage = isRecord(value.page) ? value.page : {};
+  const nestedPage: Record<string, unknown> = isRecord(value.page) ? value.page : {};
   const page = toNumber(value.number ?? nestedPage.number ?? value.pageNumber ?? (typeof value.page === "number" || typeof value.page === "string" ? value.page : 0));
   const size = toNumber(value.size ?? nestedPage.size);
   const totalElements = toNumber(value.totalElements ?? nestedPage.totalElements);
