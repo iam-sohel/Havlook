@@ -219,6 +219,7 @@ export default function AdminOrdersPage() {
     return orders.filter((order) => {
       return (
         order.orderNumber.toLowerCase().includes(query) ||
+        String(order.id).includes(query) ||
         order.shippingFullName.toLowerCase().includes(query) ||
         order.shippingPhoneNumber.toLowerCase().includes(query) ||
         order.shippingCity.toLowerCase().includes(query)
@@ -266,7 +267,7 @@ export default function AdminOrdersPage() {
               fullWidth
               size="small"
               label="Search orders"
-              placeholder="Order number, customer, phone, city..."
+              placeholder="Order ID, order number, customer, phone, city..."
               helperText="Searches the currently loaded page only"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
