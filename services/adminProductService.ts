@@ -201,8 +201,16 @@ function normalizeProduct(value: ProductApiResponse): AdminProduct {
 }
 
 function normalizePage(value: ProductPageApiResponse): AdminProductPage {
+  // The current public catalogue list endpoint filters to ACTIVE products
+  // (ProductServiceImpl.getAllProducts). Its ProductDetailsResponse omits the
+  // status field, so preserve that verified endpoint contract for list rows.
   const content = Array.isArray(value.content)
-    ? value.content.map(normalizeProduct)
+    ? value.content.map((product) =>
+        normalizeProduct({
+          ...product,
+          status: product.status ?? "ACTIVE",
+        }),
+      )
     : [];
 
   const nestedPage = isRecord(value.page) ? value.page : {};
