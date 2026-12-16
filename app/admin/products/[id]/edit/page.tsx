@@ -155,9 +155,9 @@ export default function AdminProductEditPage() {
 
   return (
     <Box>
-      <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ xs: "stretch", sm: "center" }} spacing={2} sx={{ mb: 3 }}>
+      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={2} sx={{ mb: 3, justifyContent: "space-between" }}>
         <Box>
-          <Typography variant="h4" component="h1" fontWeight={700}>Edit Product</Typography>
+          <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>Edit Product</Typography>
           <Typography variant="body2" color="text.secondary">Admin catalog · Product #{productId}</Typography>
         </Box>
         <Button startIcon={<ArrowBackIcon />} onClick={() => router.push(`/admin/products/${productId}`)} sx={{ minHeight: 44 }}>
@@ -190,7 +190,7 @@ export default function AdminProductEditPage() {
               <MenuItem value="INACTIVE">Inactive</MenuItem>
             </TextField>
 
-            <Stack direction="row" justifyContent="flex-end" spacing={1}>
+            <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
               <Button onClick={() => router.push(`/admin/products/${productId}`)} disabled={saving} sx={{ minHeight: 44 }}>Cancel</Button>
               <Button variant="contained" startIcon={saving ? <CircularProgress size={18} color="inherit" /> : <SaveIcon />} onClick={() => void handleSave()} disabled={saving || !name.trim() || !slug.trim() || categoryId === "" || subCategoryId === "" || brandId === ""} sx={{ minHeight: 44 }}>
                 {saving ? "Saving…" : "Save Changes"}
