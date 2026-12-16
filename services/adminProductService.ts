@@ -5,6 +5,8 @@ export interface AdminProduct {
   categoryId: number;
   subCategoryId: number;
   brandId: number;
+  categoryName?: string;
+  subCategoryName?: string;
   name: string;
   slug: string;
   description: string;
@@ -128,6 +130,8 @@ interface ProductApiResponse {
   categoryId?: number | string;
   subCategoryId?: number | string;
   brandId?: number | string;
+  categoryName?: string | null;
+  subCategoryName?: string | null;
   name?: string | null;
   slug?: string | null;
   description?: string | null;
@@ -185,6 +189,8 @@ function normalizeProduct(value: ProductApiResponse): AdminProduct {
     categoryId: toNumber(value.categoryId),
     subCategoryId: toNumber(value.subCategoryId),
     brandId: toNumber(value.brandId),
+    categoryName: toStringValue(value.categoryName),
+    subCategoryName: toStringValue(value.subCategoryName),
     name: toStringValue(value.name),
     slug: toStringValue(value.slug),
     description: toStringValue(value.description),
