@@ -14,7 +14,6 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import type { SelectChangeEvent } from "@mui/material/Select";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SaveIcon from "@mui/icons-material/Save";
 import {
@@ -96,8 +95,8 @@ export default function AdminProductEditPage() {
     void loadProduct();
   }, [loadProduct]);
 
-  const handleCategoryChange = async (event: SelectChangeEvent<number | "">) => {
-    const nextCategoryId = event.target.value === "" ? "" : Number(event.target.value);
+  const handleCategoryChange = async (value: string) => {
+    const nextCategoryId = value === "" ? "" : Number(value);
     setCategoryId(nextCategoryId);
     setSubCategoryId("");
     setSubcategories([]);
@@ -172,7 +171,7 @@ export default function AdminProductEditPage() {
             <TextField label="Slug" value={slug} onChange={(event) => setSlug(event.target.value)} required fullWidth />
             <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} multiline minRows={4} fullWidth />
 
-            <TextField select label="Category" value={categoryId} onChange={(event) => void handleCategoryChange(event as SelectChangeEvent<number | "">)} required fullWidth>
+            <TextField select label="Category" value={categoryId} onChange={(event) => void handleCategoryChange(event.target.value)} required fullWidth>
               {categories.map((category) => <MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>)}
             </TextField>
             <TextField select label="Subcategory" value={subCategoryId} onChange={(event) => setSubCategoryId(Number(event.target.value))} required fullWidth disabled={categoryId === ""}>
