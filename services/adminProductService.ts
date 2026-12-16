@@ -5,6 +5,8 @@ export interface AdminProduct {
   categoryId: number;
   subCategoryId: number;
   brandId: number;
+  categoryName?: string;
+  subCategoryName?: string;
   name: string;
   slug: string;
   description: string;
@@ -128,6 +130,8 @@ interface ProductApiResponse {
   categoryId?: number | string;
   subCategoryId?: number | string;
   brandId?: number | string;
+  categoryName?: string | null;
+  subCategoryName?: string | null;
   name?: string | null;
   slug?: string | null;
   description?: string | null;
@@ -138,7 +142,9 @@ interface ProductApiResponse {
 
 interface ProductPageApiResponse {
   content?: ProductApiResponse[];
-  page?: number | string;
+  page?: number | string | Record<string, unknown>;
+  number?: number | string;
+  pageNumber?: number | string;
   size?: number | string;
   totalElements?: number | string;
   totalPages?: number | string;
@@ -185,6 +191,8 @@ function normalizeProduct(value: ProductApiResponse): AdminProduct {
     categoryId: toNumber(value.categoryId),
     subCategoryId: toNumber(value.subCategoryId),
     brandId: toNumber(value.brandId),
+    categoryName: toStringValue(value.categoryName),
+    subCategoryName: toStringValue(value.subCategoryName),
     name: toStringValue(value.name),
     slug: toStringValue(value.slug),
     description: toStringValue(value.description),
@@ -199,10 +207,11 @@ function normalizePage(value: ProductPageApiResponse): AdminProductPage {
     ? value.content.map(normalizeProduct)
     : [];
 
-  const page = toNumber(value.page);
-  const size = toNumber(value.size);
-  const totalElements = toNumber(value.totalElements);
-  const totalPages = toNumber(value.totalPages);
+  const nestedPage: Record<string, unknown> = isRecord(value.page) ? value.page : {};
+  const page = toNumber(value.number ?? nestedPage.number ?? value.pageNumber ?? (typeof value.page === "number" || typeof value.page === "string" ? value.page : 0));
+  const size = toNumber(value.size ?? nestedPage.size);
+  const totalElements = toNumber(value.totalElements ?? nestedPage.totalElements);
+  const totalPages = toNumber(value.totalPages ?? nestedPage.totalPages);
 
   return {
     content,
@@ -210,8 +219,8 @@ function normalizePage(value: ProductPageApiResponse): AdminProductPage {
     size: size || content.length,
     totalElements,
     totalPages,
-    first: value.first,
-    last: value.last,
+    first: typeof value.first === "boolean" ? value.first : typeof nestedPage.first === "boolean" ? nestedPage.first : undefined,
+    last: typeof value.last === "boolean" ? value.last : typeof nestedPage.last === "boolean" ? nestedPage.last : undefined,
   };
 }
 
@@ -383,7 +392,7 @@ export async function listAdminProducts(
   params.set("sort", "createdAt,desc");
 
   const data = await requestEnvelope<ProductPageApiResponse>(
-    `/api/v1/products?${params.toString()}`,
+    `/api/v1/products/admin?${params.toString()}`,
     { method: "GET" },
     "Failed to load products.",
   );

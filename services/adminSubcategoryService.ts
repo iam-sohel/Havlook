@@ -32,7 +32,9 @@ interface SubcategoryApiResponse {
 
 interface SubcategoryPageResponse {
     content?: SubcategoryApiResponse[];
-    page?: number | string;
+    page?: number | string | Record<string, unknown>;
+    number?: number | string;
+    pageNumber?: number | string;
     size?: number | string;
     totalElements?: number | string;
     totalPages?: number | string;
@@ -73,19 +75,17 @@ function normalizePage(
         ? value.content.map(normalizeSubcategory)
         : [];
 
+    const nestedPage: Record<string, unknown> = value.page !== null && typeof value.page === "object"
+        ? value.page
+        : {};
     return {
         content,
-        page: Number(value.page ?? 0),
-        size: Number(value.size ?? content.length),
-        totalElements: Number(
-            value.totalElements ?? content.length
-        ),
-        totalPages: Number(
-            value.totalPages ??
-            (content.length > 0 ? 1 : 0)
-        ),
-        first: value.first,
-        last: value.last,
+        page: Number(value.number ?? nestedPage.number ?? value.pageNumber ?? (typeof value.page === "number" || typeof value.page === "string" ? value.page : 0)),
+        size: Number(value.size ?? nestedPage.size ?? content.length),
+        totalElements: Number(value.totalElements ?? nestedPage.totalElements ?? content.length),
+        totalPages: Number(value.totalPages ?? nestedPage.totalPages ?? (content.length > 0 ? 1 : 0)),
+        first: typeof value.first === "boolean" ? value.first : typeof nestedPage.first === "boolean" ? nestedPage.first : undefined,
+        last: typeof value.last === "boolean" ? value.last : typeof nestedPage.last === "boolean" ? nestedPage.last : undefined,
     };
 }
 

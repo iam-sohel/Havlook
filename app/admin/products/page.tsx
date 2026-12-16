@@ -31,6 +31,8 @@ import AdminStatusChip, {
   type AdminStatusTone,
 } from "@/components/admin/AdminStatusChip";
 
+import { listAdminBrands } from "@/services/adminBrandService";
+
 import {
   deactivateAdminProduct,
   listAdminProducts,
@@ -76,16 +78,21 @@ export default function AdminProductsPage() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [totalElements, setTotalElements] = useState(0);
+  const [brandNames, setBrandNames] = useState<Record<number, string>>({});
 
   const loadProducts = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const result = await listAdminProducts(page, rowsPerPage);
+      const [result, brandPage] = await Promise.all([
+        listAdminProducts(page, rowsPerPage),
+        listAdminBrands(0, 100),
+      ]);
 
       setProducts(result.content);
       setTotalElements(result.totalElements);
+      setBrandNames(Object.fromEntries(brandPage.content.map((brand) => [brand.id, brand.name])));
     } catch (err) {
       setError(
         err instanceof Error
@@ -295,8 +302,10 @@ export default function AdminProductsPage() {
                 </TableRow>
               ) : (
                 filteredProducts.map((product) => {
-                  const isActive =
-                    product.status.toUpperCase() === "ACTIVE";
+                  const normalizedStatus = product.status.toUpperCase();
+                  const isActive = normalizedStatus === "ACTIVE";
+                  const isInactive = normalizedStatus === "INACTIVE";
+                  const canToggleStatus = isActive || isInactive;
                   const isActionLoading =
                     actionLoading === product.id;
                   const productLabel =
@@ -304,10 +313,15 @@ export default function AdminProductsPage() {
 
                   return (
                     <TableRow key={product.id} hover>
-                      <TableCell>
+                      <TableCell sx={{ maxWidth: 280, width: 280 }}>
                         <Typography
                           sx={{
                             fontWeight: 700,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
                             overflowWrap: "anywhere",
                           }}
                         >
@@ -319,7 +333,10 @@ export default function AdminProductsPage() {
                           color="text.secondary"
                           sx={{
                             display: "block",
-                            overflowWrap: "anywhere",
+                            maxWidth: 260,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {product.slug || "—"}
@@ -331,15 +348,15 @@ export default function AdminProductsPage() {
                       </TableCell>
 
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        Category #{product.categoryId}
+                        {product.categoryName || `Category #${product.categoryId}`}
                       </TableCell>
 
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        Subcategory #{product.subCategoryId}
+                        {product.subCategoryName || `Subcategory #${product.subCategoryId}`}
                       </TableCell>
 
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        Brand #{product.brandId}
+                        {brandNames[product.brandId] || `Brand #${product.brandId}`}
                       </TableCell>
 
                       <TableCell>
@@ -354,13 +371,13 @@ export default function AdminProductsPage() {
                         {formatDate(product.createdAt)}
                       </TableCell>
 
-                      <TableCell align="right">
+                      <TableCell align="right" sx={{ whiteSpace: "nowrap", minWidth: 190 }}>
                         <Box
                           sx={{
                             display: "flex",
                             gap: 1,
                             justifyContent: "flex-end",
-                            flexWrap: "wrap",
+                            flexWrap: "nowrap",
                           }}
                         >
                           <Button
@@ -378,9 +395,9 @@ export default function AdminProductsPage() {
                             size="small"
                             variant="outlined"
                             color={isActive ? "error" : "success"}
-                            disabled={isActionLoading}
+                            disabled={isActionLoading || !canToggleStatus}
                             aria-label={`${
-                              isActive ? "Deactivate" : "Restore"
+                              isActive ? "Deactivate" : isInactive ? "Restore" : "Status unavailable"
                             } product ${productLabel}`}
                             onClick={() => void handleToggleActive(product)}
                             sx={{ minHeight: 44 }}
@@ -389,7 +406,9 @@ export default function AdminProductsPage() {
                               ? "Updating…"
                               : isActive
                                 ? "Deactivate"
-                                : "Restore"}
+                                : isInactive
+                                  ? "Restore"
+                                  : "Status unavailable"}
                           </Button>
                         </Box>
                       </TableCell>
