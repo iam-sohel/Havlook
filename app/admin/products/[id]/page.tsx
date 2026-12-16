@@ -349,7 +349,7 @@ export default function AdminProductDetailsPage() {
               startIcon={<EditIcon />}
               onClick={() =>
                 router.push(
-                  `/seller/products/new?edit=${product.id}`
+                  `/admin/products/${product.id}/edit`
                 )
               }
               sx={{ minHeight: 44 }}
