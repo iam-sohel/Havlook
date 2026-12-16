@@ -31,6 +31,9 @@ import {
   type AdminProductImage,
   type AdminProductVariant,
 } from "@/services/adminProductService";
+import { listAdminCategories } from "@/services/adminCategoryService";
+import { listAdminSubcategoriesByCategory } from "@/services/adminSubcategoryService";
+import { listAdminBrands } from "@/services/adminBrandService";
 
 type ProductDetails = AdminProductDetails;
 
@@ -114,6 +117,11 @@ export default function AdminProductDetailsPage() {
 
   const [error, setError] =
     useState("");
+  const [catalogNames, setCatalogNames] = useState({
+    category: "",
+    subcategory: "",
+    brand: "",
+  });
 
   const loadProduct = useCallback(
     async () => {
@@ -131,6 +139,19 @@ export default function AdminProductDetailsPage() {
           await getAdminProductDetails(
             productId
           );
+
+        const [categoryPage, brandPage, subcategoryList] = await Promise.all([
+          listAdminCategories(0, 100),
+          listAdminBrands(0, 100),
+          result?.categoryId
+            ? listAdminSubcategoriesByCategory(toNumber(result.categoryId))
+            : Promise.resolve([]),
+        ]);
+        setCatalogNames({
+          category: categoryPage.content.find((item) => item.id === toNumber(result?.categoryId))?.name ?? "",
+          subcategory: subcategoryList.find((item) => item.id === toNumber(result?.subCategoryId))?.name ?? "",
+          brand: brandPage.content.find((item) => item.id === toNumber(result?.brandId))?.name ?? "",
+        });
 
         setProduct({
           id: toNumber(result?.id),
@@ -425,10 +446,8 @@ export default function AdminProductDetailsPage() {
                   Category
                 </Typography>
 
-                <Typography
-                  sx={{ fontWeight: 600 }}
-                >
-                  #{product.categoryId}
+                <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                  {catalogNames.category || `Category #${product.categoryId}`}
                 </Typography>
               </Box>
 
@@ -440,10 +459,8 @@ export default function AdminProductDetailsPage() {
                   Subcategory
                 </Typography>
 
-                <Typography
-                  sx={{ fontWeight: 600 }}
-                >
-                  #{product.subCategoryId}
+                <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                  {catalogNames.subcategory || `Subcategory #${product.subCategoryId}`}
                 </Typography>
               </Box>
 
@@ -455,10 +472,8 @@ export default function AdminProductDetailsPage() {
                   Brand
                 </Typography>
 
-                <Typography
-                  sx={{ fontWeight: 600 }}
-                >
-                  #{product.brandId}
+                <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                  {catalogNames.brand || `Brand #${product.brandId}`}
                 </Typography>
               </Box>
 
