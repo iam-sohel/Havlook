@@ -46,6 +46,10 @@ interface BackendResponse<T> {
     data?: T;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function getData<T>(response: BackendResponse<T>): T {
     if (response.data === undefined) {
         throw new Error("Invalid API response");
@@ -132,11 +136,21 @@ export async function listAdminSubcategoriesByCategory(
         );
     }
 
-    const data = getData(response.data);
+    const payload: unknown = response.data.data;
+    const data = isRecord(payload) && "data" in payload
+        ? payload.data
+        : payload;
+    const collection = Array.isArray(data)
+        ? data
+        : isRecord(data) && Array.isArray(data.content)
+            ? data.content
+            : isRecord(data) && Array.isArray(data.subcategories)
+                ? data.subcategories
+                : [];
 
-    return Array.isArray(data)
-        ? data.map(normalizeSubcategory)
-        : [];
+    return collection
+        .filter((item): item is SubcategoryApiResponse => isRecord(item))
+        .map(normalizeSubcategory);
 }
 
 // Get subcategory by ID
