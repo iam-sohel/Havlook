@@ -60,8 +60,9 @@ export default function AdminStatusChip({
         fontWeight: 700,
         maxWidth: "100%",
         "& .MuiChip-label": {
-          whiteSpace: "normal",
-          overflowWrap: "anywhere",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
         },
       }}
     />
