@@ -158,7 +158,7 @@ export default function AdminSellersPage() {
     {
       key: "seller",
       header: "Seller",
-      minWidth: 130,
+      minWidth: 90,
       renderCell: (seller) => (
         <Box>
           <Typography variant="body2" sx={{ fontWeight: 700 }}>
@@ -173,7 +173,7 @@ export default function AdminSellersPage() {
     {
       key: "name",
       header: "Name",
-      minWidth: 170,
+      minWidth: 120,
       hideOnMobile: true,
       renderCell: (seller) => (
         <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
@@ -184,7 +184,7 @@ export default function AdminSellersPage() {
     {
       key: "gst",
       header: "GST",
-      minWidth: 150,
+      minWidth: 110,
       hideOnMobile: true,
       renderCell: (seller) => (
         <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
@@ -195,7 +195,7 @@ export default function AdminSellersPage() {
     {
       key: "email",
       header: "Email",
-      minWidth: 200,
+      minWidth: 150,
       hideOnMobile: true,
       renderCell: (seller) => (
         <Typography variant="body2" sx={{ wordBreak: "break-word" }}>
@@ -206,7 +206,7 @@ export default function AdminSellersPage() {
     {
       key: "phone",
       header: "Phone",
-      minWidth: 130,
+      minWidth: 90,
       hideOnMobile: true,
       renderCell: (seller) => (
         <Typography variant="body2">{seller.phone || "—"}</Typography>
@@ -310,10 +310,10 @@ export default function AdminSellersPage() {
         loading={loading}
         emptyTitle="No sellers found"
         emptyDescription="No seller accounts match the current backend page."
-        minWidth={1120}
+        minWidth={0}
         renderRowActions={(seller) => (
           <Stack
-            direction={{ xs: "column", sm: "row" }}
+            direction="column"
             spacing={1}
             sx={{ justifyContent: "flex-end" }}
           >
