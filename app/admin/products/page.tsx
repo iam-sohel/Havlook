@@ -238,7 +238,15 @@ export default function AdminProductsPage() {
         </Box>
 
         <TableContainer sx={{ overflowX: "auto" }}>
-          <Table sx={{ minWidth: 1080 }} aria-label="Catalog products">
+          <Table
+            sx={{
+              width: "100%",
+              minWidth: 0,
+              tableLayout: "fixed",
+              "& th, & td": { px: 1, overflow: "hidden", textOverflow: "ellipsis" },
+            }}
+            aria-label="Catalog products"
+          >
             <TableHead>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>
@@ -313,7 +321,7 @@ export default function AdminProductsPage() {
 
                   return (
                     <TableRow key={product.id} hover>
-                      <TableCell sx={{ maxWidth: 280, width: 280 }}>
+                      <TableCell sx={{ maxWidth: 220, width: "20%" }}>
                         <Typography
                           sx={{
                             fontWeight: 700,
@@ -356,7 +364,7 @@ export default function AdminProductsPage() {
                       </TableCell>
 
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        {brandNames[product.brandId] || `Brand #${product.brandId}`}
+                        {product.brandId > 0 ? brandNames[product.brandId] || "Unassigned" : "Unassigned"}
                       </TableCell>
 
                       <TableCell>
@@ -371,13 +379,13 @@ export default function AdminProductsPage() {
                         {formatDate(product.createdAt)}
                       </TableCell>
 
-                      <TableCell align="right" sx={{ whiteSpace: "nowrap", minWidth: 190 }}>
+                      <TableCell align="right" sx={{ whiteSpace: "normal", width: 176, minWidth: 176 }}>
                         <Box
                           sx={{
                             display: "flex",
                             gap: 1,
                             justifyContent: "flex-end",
-                            flexWrap: "nowrap",
+                            flexWrap: "wrap",
                           }}
                         >
                           <Button
