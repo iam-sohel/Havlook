@@ -302,8 +302,10 @@ export default function AdminProductsPage() {
                 </TableRow>
               ) : (
                 filteredProducts.map((product) => {
-                  const isActive =
-                    product.status.toUpperCase() === "ACTIVE";
+                  const normalizedStatus = product.status.toUpperCase();
+                  const isActive = normalizedStatus === "ACTIVE";
+                  const isInactive = normalizedStatus === "INACTIVE";
+                  const canToggleStatus = isActive || isInactive;
                   const isActionLoading =
                     actionLoading === product.id;
                   const productLabel =
@@ -393,9 +395,9 @@ export default function AdminProductsPage() {
                             size="small"
                             variant="outlined"
                             color={isActive ? "error" : "success"}
-                            disabled={isActionLoading}
+                            disabled={isActionLoading || !canToggleStatus}
                             aria-label={`${
-                              isActive ? "Deactivate" : "Restore"
+                              isActive ? "Deactivate" : isInactive ? "Restore" : "Status unavailable"
                             } product ${productLabel}`}
                             onClick={() => void handleToggleActive(product)}
                             sx={{ minHeight: 44 }}
@@ -404,7 +406,9 @@ export default function AdminProductsPage() {
                               ? "Updating…"
                               : isActive
                                 ? "Deactivate"
-                                : "Restore"}
+                                : isInactive
+                                  ? "Restore"
+                                  : "Status unavailable"}
                           </Button>
                         </Box>
                       </TableCell>
