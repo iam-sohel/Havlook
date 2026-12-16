@@ -150,7 +150,9 @@ export default function AdminProductDetailsPage() {
         setCatalogNames({
           category: categoryPage.content.find((item) => item.id === toNumber(result?.categoryId))?.name ?? "",
           subcategory: subcategoryList.find((item) => item.id === toNumber(result?.subCategoryId))?.name ?? "",
-          brand: brandPage.content.find((item) => item.id === toNumber(result?.brandId))?.name ?? "",
+          brand: toNumber(result?.brandId) > 0
+            ? brandPage.content.find((item) => item.id === toNumber(result?.brandId))?.name ?? ""
+            : "Unassigned",
         });
 
         setProduct({
@@ -460,7 +462,7 @@ export default function AdminProductDetailsPage() {
                 </Typography>
 
                 <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                  {catalogNames.subcategory || `Subcategory #${product.subCategoryId}`}
+                  {catalogNames.subcategory || "Unassigned"}
                 </Typography>
               </Box>
 
