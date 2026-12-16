@@ -155,7 +155,7 @@ export default function AdminProductEditPage() {
 
   return (
     <Box>
-      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={2} sx={{ mb: 3, justifyContent: "space-between" }}>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 3, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" } }}>
         <Box>
           <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>Edit Product</Typography>
           <Typography variant="body2" color="text.secondary">Admin catalog · Product #{productId}</Typography>
