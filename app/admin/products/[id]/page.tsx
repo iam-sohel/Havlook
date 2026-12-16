@@ -475,7 +475,7 @@ export default function AdminProductDetailsPage() {
                 </Typography>
 
                 <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                  {catalogNames.brand || `Brand #${product.brandId}`}
+                  {catalogNames.brand || (product.brandId > 0 ? `Brand #${product.brandId}` : "Unassigned")}
                 </Typography>
               </Box>
 
