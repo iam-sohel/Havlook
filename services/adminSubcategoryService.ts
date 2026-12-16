@@ -32,7 +32,9 @@ interface SubcategoryApiResponse {
 
 interface SubcategoryPageResponse {
     content?: SubcategoryApiResponse[];
-    page?: number | string;
+    page?: number | string | Record<string, unknown>;
+    number?: number | string;
+    pageNumber?: number | string;
     size?: number | string;
     totalElements?: number | string;
     totalPages?: number | string;
@@ -73,8 +75,8 @@ function normalizePage(
         ? value.content.map(normalizeSubcategory)
         : [];
 
-    const nestedPage = value.page !== null && typeof value.page === "object"
-        ? value.page as Record<string, unknown>
+    const nestedPage: Record<string, unknown> = value.page !== null && typeof value.page === "object"
+        ? value.page
         : {};
     return {
         content,
