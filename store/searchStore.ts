@@ -169,7 +169,7 @@ function filterProducts(
       );
 
     const normalizeFacet = (value: string) =>
-      value.trim().toLocaleLowerCase("en-IN").replace(/[\\s_-]+/g, " ");
+      value.trim().toLocaleLowerCase("en-IN").replace(/[\s_-]+/g, " ");
 
     const matchesCategory =
       !state.selectedCategory ||
