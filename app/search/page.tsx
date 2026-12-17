@@ -858,7 +858,7 @@ function FilterPanel({
                   key={category}
                   control={
                     <Checkbox
-                      checked={selectedCategory === category}
+                      checked={selectedCategory?.toLocaleLowerCase("en-IN") === category.toLocaleLowerCase("en-IN")}
                       onChange={(e) =>
                         onCategory(e.target.checked ? category : null)
                       }
@@ -871,10 +871,10 @@ function FilterPanel({
                       sx={{
                         fontSize: "0.875rem",
                         color:
-                          selectedCategory === category
+                          selectedCategory?.toLocaleLowerCase("en-IN") === category.toLocaleLowerCase("en-IN")
                             ? "text.primary"
                             : "text.secondary",
-                        fontWeight: selectedCategory === category ? 600 : 400,
+                        fontWeight: selectedCategory?.toLocaleLowerCase("en-IN") === category.toLocaleLowerCase("en-IN") ? 600 : 400,
                       }}
                     >
                       {category}
