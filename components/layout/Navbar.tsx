@@ -112,7 +112,6 @@ export default function Navbar() {
     const trimmed = searchQuery.trim();
     if (trimmed) {
       router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-      setSearchQuery("");
     } else {
       router.push("/search");
     }
