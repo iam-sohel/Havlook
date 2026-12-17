@@ -192,18 +192,29 @@ export default function WishlistPage() {
                   flexWrap: "wrap",
                 }}
               >
-                <Image
-                  src={resolveProductImage(item.image)}
-                  alt={
-                    item.title ||
-                    "Wishlist item"
-                  }
-                  width={120}
-                  height={120}
-                  style={{
-                    objectFit: "contain",
-                  }}
-                />
+                {item.slug ? (
+                  <Link
+                    href={`/products/${encodeURIComponent(item.slug)}`}
+                    aria-label={`View ${item.title || "wishlist product"}`}
+                    style={{ display: "flex", flexShrink: 0 }}
+                  >
+                    <Image
+                      src={resolveProductImage(item.image)}
+                      alt={item.title || "Wishlist item"}
+                      width={120}
+                      height={120}
+                      style={{ objectFit: "contain" }}
+                    />
+                  </Link>
+                ) : (
+                  <Image
+                    src={resolveProductImage(item.image)}
+                    alt={item.title || "Wishlist item"}
+                    width={120}
+                    height={120}
+                    style={{ objectFit: "contain" }}
+                  />
+                )}
 
                 <Box
                   sx={{
@@ -211,14 +222,25 @@ export default function WishlistPage() {
                     minWidth: 200,
                   }}
                 >
-                  <Typography
-                    variant="h6"
-                    sx={{
-                      fontWeight: 700,
-                    }}
-                  >
-                    {item.title}
-                  </Typography>
+                  {item.slug ? (
+                    <Typography
+                      component={Link}
+                      href={`/products/${encodeURIComponent(item.slug)}`}
+                      variant="h6"
+                      sx={{
+                        color: "text.primary",
+                        fontWeight: 700,
+                        textDecoration: "none",
+                        "&:hover": { color: "primary.main" },
+                      }}
+                    >
+                      {item.title}
+                    </Typography>
+                  ) : (
+                    <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                      {item.title}
+                    </Typography>
+                  )}
 
                   {item.variantLabel && (
                     <Typography

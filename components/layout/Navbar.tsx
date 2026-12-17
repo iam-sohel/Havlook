@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 
 import BrandLogo from "@/components/layout/BrandLogo";
@@ -21,6 +21,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  ListSubheader,
   Divider,
 } from "@mui/material";
 
@@ -33,6 +34,9 @@ import CloseIcon from "@mui/icons-material/Close";
 import LogoutIcon from "@mui/icons-material/Logout";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
+import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
+
+import categories from "@/data/categories";
 
 import BottomNav from "./BottomNav";
 
@@ -71,6 +75,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const router = useRouter();
+  const pathname = usePathname();
 
   const cartItems = useCartStore((state) => state.items);
   const wishlistItems = useWishlistStore((state) => state.items);
@@ -90,11 +95,25 @@ export default function Navbar() {
 
   const wishlistCount = wishlistItems.length;
 
+  // Keep the controlled search field aligned with URL navigation.
+  useEffect(() => {
+    const nextQuery = new URLSearchParams(window.location.search).get("q") ?? "";
+    // This intentionally synchronizes React state with browser URL state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearchQuery((current) => (current === nextQuery ? current : nextQuery));
+  }, [pathname]);
+
+  // Reconcile header badges from the authenticated server cart/wishlist.
+  useEffect(() => {
+    if (!hasHydrated || !user) return;
+    void useCartStore.getState().fetchCart();
+    void useWishlistStore.getState().fetchAll();
+  }, [hasHydrated, user]);
+
   const navigateToSearch = () => {
     const trimmed = searchQuery.trim();
     if (trimmed) {
       router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-      setSearchQuery("");
     } else {
       router.push("/search");
     }
@@ -643,6 +662,45 @@ export default function Navbar() {
               />
             </ListItemButton>
           </ListItem>
+
+          {/* Customer category navigation */}
+          <Divider sx={{ my: 1 }} />
+          <ListSubheader
+            disableSticky
+            sx={{
+              px: 1.5,
+              py: 0.5,
+              bgcolor: "transparent",
+              color: "text.secondary",
+              fontSize: "0.7rem",
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              lineHeight: 1.8,
+              textTransform: "uppercase",
+            }}
+          >
+            Shop by category
+          </ListSubheader>
+          {categories.map((category) => (
+            <ListItem key={category.slug} disablePadding>
+              <ListItemButton
+                component={Link}
+                href={`/category/${category.slug}`}
+                onClick={closeMobileMenu}
+                sx={{
+                  borderRadius: 2,
+                  minHeight: 44,
+                  px: 1.5,
+                  "&:hover": { bgcolor: "action.hover" },
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 42, color: "text.secondary" }}>
+                  <CategoryOutlinedIcon />
+                </ListItemIcon>
+                <ListItemText primary={category.title} />
+              </ListItemButton>
+            </ListItem>
+          ))}
 
           {/* Account-specific links */}
           {isAuthenticated && (

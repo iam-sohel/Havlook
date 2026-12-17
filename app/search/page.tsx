@@ -628,6 +628,15 @@ function SearchPageContent() {
                             offer={searchPageOffer(product)}
                             rating={product.rating}
                             brand={product.brand}
+                            outOfStock={
+                              product.variants?.length
+                                ? product.variants.every(
+                                    (variant) =>
+                                      variant.available === false ||
+                                      variant.stockStatus?.toUpperCase() === "OUT_OF_STOCK",
+                                  )
+                                : product.stockStatus?.toUpperCase() === "OUT_OF_STOCK"
+                            }
                           />
                         </Grid>
                       ))}
@@ -672,7 +681,13 @@ function SearchPageContent() {
         ModalProps={{ keepMounted: true }}
         slotProps={{
           paper: {
-            sx: { width: { xs: "86vw", sm: 320 }, maxWidth: 340 },
+            sx: {
+              width: { xs: "86vw", sm: 320 },
+              maxWidth: 340,
+              minWidth: 0,
+              boxSizing: "border-box",
+              overflowX: "hidden",
+            },
           },
         }}
       >
@@ -766,9 +781,13 @@ function FilterPanel({
         height: isDrawer ? "100%" : "fit-content",
         maxHeight: isDrawer ? "100%" : undefined,
         overflowY: "auto",
+        overflowX: "hidden",
+        width: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
       }}
     >
-      <Box sx={{ p: { xs: 2, sm: 2.5, md: 2.75 } }}>
+      <Box sx={{ p: { xs: 2, sm: 2.5, md: 2.75 }, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
         {/* Header row */}
         <Box
           sx={{
@@ -839,7 +858,7 @@ function FilterPanel({
                   key={category}
                   control={
                     <Checkbox
-                      checked={selectedCategory === category}
+                      checked={selectedCategory?.toLocaleLowerCase("en-IN") === category.toLocaleLowerCase("en-IN")}
                       onChange={(e) =>
                         onCategory(e.target.checked ? category : null)
                       }
@@ -852,10 +871,10 @@ function FilterPanel({
                       sx={{
                         fontSize: "0.875rem",
                         color:
-                          selectedCategory === category
+                          selectedCategory?.toLocaleLowerCase("en-IN") === category.toLocaleLowerCase("en-IN")
                             ? "text.primary"
                             : "text.secondary",
-                        fontWeight: selectedCategory === category ? 600 : 400,
+                        fontWeight: selectedCategory?.toLocaleLowerCase("en-IN") === category.toLocaleLowerCase("en-IN") ? 600 : 400,
                       }}
                     >
                       {category}

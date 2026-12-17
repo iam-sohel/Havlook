@@ -28,6 +28,16 @@ function withoutHeroProduct(products: Product[], heroId: Product["id"]): Product
   });
 }
 
+function uniqueProducts(products: Product[]): Product[] {
+  const seen = new Set<string>();
+  return products.filter((product) => {
+    const id = String(product.id);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 /**
  * Loads the curated homepage response below the streaming page shell.
  */
@@ -58,17 +68,15 @@ async function HomepageCatalogueSections() {
   const homepageMobiles = withoutHeroProduct(mobiles, hero.id);
   const homepageLaptops = withoutHeroProduct(laptops, hero.id);
   const homepageFashion = withoutHeroProduct(fashion, hero.id);
-  const electronicsProducts: Product[] = [
-    ...homepageMobiles,
-    ...homepageLaptops,
-  ];
-
-  // Deals use only API-sourced products and validated real prices.
-  const dealProducts = [
+  // Build one unique API-sourced candidate list, then keep each product
+  // in only one homepage rail so Top Deals and Electronics do not repeat.
+  const allCandidates = uniqueProducts([
     ...homepageMobiles,
     ...homepageLaptops,
     ...homepageFashion,
-  ]
+  ]);
+
+  const dealProducts = allCandidates
     .filter(
       (product) =>
         typeof product.originalPrice === "number" &&
@@ -79,12 +87,27 @@ async function HomepageCatalogueSections() {
     )
     .slice(0, 8);
 
+  const dealIds = new Set(dealProducts.map((product) => String(product.id)));
+  const electronicsProducts = uniqueProducts([
+    ...homepageMobiles,
+    ...homepageLaptops,
+  ]).filter((product) => !dealIds.has(String(product.id)));
+
+  const electronicsIds = new Set(
+    electronicsProducts.map((product) => String(product.id)),
+  );
+  const fashionProducts = uniqueProducts(homepageFashion).filter(
+    (product) =>
+      !dealIds.has(String(product.id)) &&
+      !electronicsIds.has(String(product.id)),
+  );
+
   return (
     <>
       <Hero product={hero} />
       <DealsSection products={dealProducts} />
       <ElectronicsSection products={electronicsProducts} />
-      <FashionSection products={homepageFashion} />
+      <FashionSection products={fashionProducts} />
     </>
   );
 }

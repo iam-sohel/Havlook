@@ -168,15 +168,18 @@ function filterProducts(
           .includes(normalizedQuery),
       );
 
+    const normalizeFacet = (value: string) =>
+      value.trim().toLocaleLowerCase("en-IN").replace(/[\s_-]+/g, " ");
+
     const matchesCategory =
       !state.selectedCategory ||
-      product.category ===
-        state.selectedCategory;
+      normalizeFacet(product.category) ===
+        normalizeFacet(state.selectedCategory);
 
     const matchesBrand =
       !state.selectedBrand ||
-      product.brand ===
-        state.selectedBrand;
+      normalizeFacet(product.brand) ===
+        normalizeFacet(state.selectedBrand);
 
     const matchesPrice =
       product.price >=
@@ -398,10 +401,10 @@ const useSearchStore =
           }
 
           products = deduplicateProducts(response.data);
-          // The search endpoint already supplies the summary fields used by
-          // result cards. Do not fan out to one /details request per hit:
-          // product detail data is fetched only when a shopper opens a PDP.
-          alreadyDetailed = true;
+          // Search DTOs are intentionally lightweight. Normalize and enrich
+          // them through the existing bounded /details loader so cards receive
+          // real backend prices, images, brands, categories and stock data.
+          alreadyDetailed = false;
         } else {
           /*
            * Empty query with a category filter uses one bounded catalogue page.
@@ -467,7 +470,9 @@ const useSearchStore =
             : 1;
 
         set({
-          loading: false,
+          // Keep the result skeleton visible while lightweight search DTOs
+          // are enriched. This avoids flashing "Price unavailable" cards.
+          loading: !alreadyDetailed,
           error: null,
           dataSource: "backend",
           catalog: products,
