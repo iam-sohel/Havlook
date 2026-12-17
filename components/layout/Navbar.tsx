@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import BrandLogo from "@/components/layout/BrandLogo";
@@ -76,6 +76,19 @@ export default function Navbar() {
 
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const routeSearchQuery = searchParams.get("q") ?? "";
+  const searchRouteKey = `${pathname}?${searchParams.toString()}`;
+
+  const [lastSyncedSearchRoute, setLastSyncedSearchRoute] =
+    useState(searchRouteKey);
+
+  // Reconcile route changes during render so the input follows browser
+  // navigation without setting state synchronously inside an effect.
+  if (lastSyncedSearchRoute !== searchRouteKey) {
+    setLastSyncedSearchRoute(searchRouteKey);
+    setSearchQuery(routeSearchQuery);
+  }
 
   const cartItems = useCartStore((state) => state.items);
   const wishlistItems = useWishlistStore((state) => state.items);
@@ -94,12 +107,6 @@ export default function Navbar() {
   );
 
   const wishlistCount = wishlistItems.length;
-
-  // Keep the search field populated when the shopper lands on a search URL.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setSearchQuery(params.get("q") ?? "");
-  }, [pathname]);
 
   // Reconcile header badges from the authenticated server cart/wishlist.
   useEffect(() => {
