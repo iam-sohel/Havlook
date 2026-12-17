@@ -131,6 +131,15 @@ function LazyProductCard({ product }: { product: Product }) {
         brand={resolvedProduct.brand}
         bestseller={resolvedProduct.bestseller}
         newArrival={resolvedProduct.newArrival}
+        outOfStock={
+          resolvedProduct.variants?.length
+            ? resolvedProduct.variants.every(
+                (variant) =>
+                  variant.available === false ||
+                  variant.stockStatus?.toUpperCase() === "OUT_OF_STOCK",
+              )
+            : resolvedProduct.stockStatus?.toUpperCase() === "OUT_OF_STOCK"
+        }
         detailsLoading={detailsLoading}
       />
     </Grid>
