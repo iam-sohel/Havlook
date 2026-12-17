@@ -207,8 +207,22 @@ function apply(
       | Partial<CartStore>
       | ((state: CartStore) => Partial<CartStore>),
   ) => void,
+  preferredOrder: Array<number | string> = [],
 ) {
-  const items = response.items.map(mapWire);
+  const mappedItems = response.items.map(mapWire);
+  const rank = new Map(
+    preferredOrder.map((id, index) => [String(id), index]),
+  );
+  const items = preferredOrder.length
+    ? mappedItems.sort((a, b) => {
+        const aRank = rank.get(String(a.id));
+        const bRank = rank.get(String(b.id));
+        if (aRank === undefined && bRank === undefined) return 0;
+        if (aRank === undefined) return 1;
+        if (bRank === undefined) return -1;
+        return aRank - bRank;
+      })
+    : mappedItems;
 
   const grandTotal = response.orderTotal;
   const totalItems = response.totalItems;
@@ -356,7 +370,13 @@ const useCartStore = create<CartStore>((set, get) => ({
         return { ok: false, message };
       }
 
-      apply(result.data, set);
+      // The API may return line items in a different order after a
+      // quantity mutation. Preserve the shopper's existing visual order.
+      apply(
+        result.data,
+        set,
+        get().items.map((item) => item.id),
+      );
       return { ok: true };
     } catch (error) {
       const message =
