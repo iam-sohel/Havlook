@@ -628,6 +628,15 @@ function SearchPageContent() {
                             offer={searchPageOffer(product)}
                             rating={product.rating}
                             brand={product.brand}
+                            outOfStock={
+                              product.variants?.length
+                                ? product.variants.every(
+                                    (variant) =>
+                                      variant.available === false ||
+                                      variant.stockStatus?.toUpperCase() === "OUT_OF_STOCK",
+                                  )
+                                : product.stockStatus?.toUpperCase() === "OUT_OF_STOCK"
+                            }
                           />
                         </Grid>
                       ))}
