@@ -672,7 +672,13 @@ function SearchPageContent() {
         ModalProps={{ keepMounted: true }}
         slotProps={{
           paper: {
-            sx: { width: { xs: "86vw", sm: 320 }, maxWidth: 340 },
+            sx: {
+              width: { xs: "86vw", sm: 320 },
+              maxWidth: 340,
+              minWidth: 0,
+              boxSizing: "border-box",
+              overflowX: "hidden",
+            },
           },
         }}
       >
@@ -766,9 +772,13 @@ function FilterPanel({
         height: isDrawer ? "100%" : "fit-content",
         maxHeight: isDrawer ? "100%" : undefined,
         overflowY: "auto",
+        overflowX: "hidden",
+        width: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
       }}
     >
-      <Box sx={{ p: { xs: 2, sm: 2.5, md: 2.75 } }}>
+      <Box sx={{ p: { xs: 2, sm: 2.5, md: 2.75 }, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
         {/* Header row */}
         <Box
           sx={{
