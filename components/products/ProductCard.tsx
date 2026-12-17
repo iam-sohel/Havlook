@@ -512,6 +512,7 @@ export default function ProductCard({
           variant="contained"
           size="small"
           disableElevation
+          disabled={outOfStock || (!detailsLoading && !(Number(price) > 0))}
           sx={{
             mt: "auto",
             py: { xs: 1, sm: 1 },
@@ -521,7 +522,11 @@ export default function ProductCard({
           }}
           onClick={handleAddToCart}
         >
-          Add to Cart
+          {outOfStock
+            ? "Out of stock"
+            : !detailsLoading && !(Number(price) > 0)
+              ? "Price unavailable"
+              : "Add to Cart"}
         </Button>
       </CardContent>
     <Snackbar
