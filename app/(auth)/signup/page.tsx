@@ -1,12 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type {
-  ChangeEvent,
-  Dispatch,
-  FormEvent,
-  SetStateAction,
-} from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 
 import Link from "next/link";
 import Script from "next/script";
@@ -31,6 +26,11 @@ import {
 
 import AuthCard from "@/components/auth/AuthCard";
 import OrDivider from "@/components/auth/OrDivider";
+import OtpCodeInput, {
+  OtpSuccessCheckmark,
+  OtpVerifyingDash,
+  type OtpVisualStatus,
+} from "@/components/auth/OtpCodeInput";
 import PasswordField from "@/components/auth/PasswordField";
 import SocialAuthButton from "@/components/auth/SocialAuthButton";
 
@@ -216,6 +216,15 @@ export default function SignupPage() {
   const [emailOtpTouched, setEmailOtpTouched] =
       useState(false);
 
+  const [emailOtpStatus, setEmailOtpStatus] =
+      useState<OtpVisualStatus>("idle");
+
+  const [emailOtpShakeKey, setEmailOtpShakeKey] =
+      useState(0);
+
+  const [phoneVerifyStatus, setPhoneVerifyStatus] =
+      useState<OtpVisualStatus>("idle");
+
   const [
     completeSuccess,
     setCompleteSuccess,
@@ -229,9 +238,21 @@ export default function SignupPage() {
   const [touched, setTouched] =
       useState<Record<string, boolean>>({});
 
+  const isEmailSubmittingRef = useRef(false);
+  const isPhoneSubmittingRef = useRef(false);
+  const redirectTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     clearError();
   }, [clearError]);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   /*
    * ============================================================
@@ -270,49 +291,69 @@ export default function SignupPage() {
       exposeMethods: false,
 
       success: async (data: unknown) => {
+        if (isPhoneSubmittingRef.current) {
+          return;
+        }
+
         const accessToken =
             extractMsg91AccessToken(data);
 
         if (!accessToken) {
+          setPhoneVerifyStatus("error");
           setPhoneWidgetError(
               "MSG91 verification succeeded, but access token was not received.",
           );
           return;
         }
 
-        const verifyResult =
-            await verifyPhoneOtp(
-                phone.trim(),
-                accessToken,
-            );
+        isPhoneSubmittingRef.current = true;
+        setPhoneWidgetError(null);
+        setPhoneVerifyStatus("verifying");
 
-        if (!verifyResult.ok) {
-          return;
-        }
-
-        const completeResult =
-            await completeRegistration(
-                undefined,
-                phone.trim(),
-            );
-
-        if (!completeResult.ok) {
-          return;
-        }
-
-        setStep(4);
-        setCompleteSuccess(true);
-
-        window.setTimeout(() => {
-          router.push(
-              `/login?registered=1&method=phone&identifier=${encodeURIComponent(
+        try {
+          const verifyResult =
+              await verifyPhoneOtp(
                   phone.trim(),
-              )}`,
-          );
-        }, 3000);
+                  accessToken,
+              );
+
+          if (!verifyResult.ok) {
+            setPhoneVerifyStatus("error");
+            isPhoneSubmittingRef.current = false;
+            return;
+          }
+
+          const completeResult =
+              await completeRegistration(
+                  undefined,
+                  phone.trim(),
+              );
+
+          if (!completeResult.ok) {
+            setPhoneVerifyStatus("error");
+            isPhoneSubmittingRef.current = false;
+            return;
+          }
+
+          setPhoneVerifyStatus("success");
+          setStep(4);
+          setCompleteSuccess(true);
+
+          redirectTimerRef.current = window.setTimeout(() => {
+            router.push(
+                `/login?registered=1&method=phone&identifier=${encodeURIComponent(
+                    phone.trim(),
+                )}`,
+            );
+          }, 3000);
+        } catch {
+          setPhoneVerifyStatus("error");
+          isPhoneSubmittingRef.current = false;
+        }
       },
 
       failure: (widgetError: unknown) => {
+        setPhoneVerifyStatus("error");
         setPhoneWidgetError(
             typeof widgetError === "string"
                 ? widgetError
@@ -514,6 +555,7 @@ export default function SignupPage() {
       setEmailOtp("");
       setEmailOtpError(null);
       setEmailOtpTouched(false);
+      setEmailOtpStatus("idle");
       setStep(2);
       return;
     }
@@ -524,6 +566,8 @@ export default function SignupPage() {
      * MSG91 widget starts when step becomes 3.
      */
     setPhoneWidgetError(null);
+    setPhoneVerifyStatus("idle");
+    isPhoneSubmittingRef.current = false;
     setStep(3);
   };
 
@@ -554,6 +598,14 @@ export default function SignupPage() {
   ) => {
     e.preventDefault();
 
+    if (
+      isEmailSubmittingRef.current ||
+      emailOtpStatus === "verifying" ||
+      emailOtpStatus === "success"
+    ) {
+      return;
+    }
+
     clearError();
 
     const validationError =
@@ -564,231 +616,79 @@ export default function SignupPage() {
           validationError,
       );
       setEmailOtpTouched(true);
+      setEmailOtpStatus("idle");
       return;
     }
 
-    const result =
-        await verifyEmailOtp(
-            email,
-            emailOtp,
-        );
-
-    if (!result.ok) {
-      setEmailOtpError(
-          result.message ??
-          "Invalid verification code.",
-      );
-
-      setEmailOtpTouched(true);
-      setStep(2);
-      return;
-    }
-
-    /*
-     * Email has now been verified.
-     * Complete registration.
-     */
-    const completeResult =
-        await completeRegistration(
-            email.trim(),
-            undefined,
-        );
-
-    if (!completeResult.ok) {
-      setStep(2);
-      return;
-    }
-
-    setEmailOtp("");
+    isEmailSubmittingRef.current = true;
     setEmailOtpError(null);
     setEmailOtpTouched(false);
+    setEmailOtpStatus("verifying");
 
-    setStep(4);
-    setCompleteSuccess(true);
+    try {
+      const result =
+          await verifyEmailOtp(
+              email,
+              emailOtp,
+          );
 
-    window.setTimeout(() => {
-      router.push(
-          `/login?registered=1&method=email&identifier=${encodeURIComponent(
+      if (!result.ok) {
+        setEmailOtpError(
+            result.message ??
+            "Invalid verification code.",
+        );
+        setEmailOtpTouched(true);
+        setEmailOtpStatus("error");
+        setEmailOtpShakeKey((k) => k + 1);
+        setStep(2);
+        isEmailSubmittingRef.current = false;
+        return;
+      }
+
+      /*
+       * Email has now been verified.
+       * Keep verifying state until registration completion also succeeds.
+       */
+      const completeResult =
+          await completeRegistration(
               email.trim(),
-          )}`,
+              undefined,
+          );
+
+      if (!completeResult.ok) {
+        setEmailOtpError(
+            completeResult.message ??
+            "We couldn't complete your registration. Please try again.",
+        );
+        setEmailOtpTouched(true);
+        setEmailOtpStatus("error");
+        setEmailOtpShakeKey((k) => k + 1);
+        setStep(2);
+        isEmailSubmittingRef.current = false;
+        return;
+      }
+
+      setEmailOtpError(null);
+      setEmailOtpTouched(false);
+      setEmailOtpStatus("success");
+      setCompleteSuccess(true);
+
+      redirectTimerRef.current = window.setTimeout(() => {
+        router.push(
+            `/login?registered=1&method=email&identifier=${encodeURIComponent(
+                email.trim(),
+            )}`,
+        );
+      }, 3000);
+    } catch {
+      setEmailOtpError(
+          "We couldn't verify your email code due to a network error. Please try again.",
       );
-    }, 3000);
-  };
-
-  /*
-   * ============================================================
-   * OTP INPUT
-   * ============================================================
-   */
-
-  const handleOtpChange = (
-      e: ChangeEvent<
-          HTMLInputElement | HTMLTextAreaElement
-      >,
-      index: number,
-      currentValue: string,
-      setOtp: Dispatch<
-          SetStateAction<string>
-      >,
-  ) => {
-    const inputValue =
-        e.target.value.replace(
-            /\D/g,
-            "",
-        );
-
-    const digit =
-        inputValue.slice(-1);
-
-    const nextValue =
-        currentValue.substring(
-            0,
-            index,
-        ) +
-        digit +
-        currentValue.substring(
-            index + 1,
-        );
-
-    setOtp(nextValue);
-
-    if (
-        digit &&
-        index < 5
-    ) {
-      const nextInput =
-          document.querySelector(
-              `[data-otp-index="${index + 1}"]`,
-          ) as HTMLInputElement | null;
-
-      nextInput?.focus();
+      setEmailOtpTouched(true);
+      setEmailOtpStatus("error");
+      setEmailOtpShakeKey((k) => k + 1);
+      isEmailSubmittingRef.current = false;
     }
-  };
-
-  const renderOtpInput = (
-      label: string,
-      value: string,
-      setOtp: Dispatch<
-          SetStateAction<string>
-      >,
-      otpError: string | null,
-      otpTouched: boolean,
-  ) => {
-    return (
-        <Box sx={{ mb: 2 }}>
-          <Typography
-              variant="body1"
-              color="text.primary"
-              sx={{ mb: 1 }}
-          >
-            {label}
-          </Typography>
-
-          <Box
-              sx={{
-                display: "flex",
-                gap: 1,
-              }}
-          >
-            {[
-              ...Array(6).keys(),
-            ].map((i) => (
-                <TextField
-                    key={i}
-                    size="small"
-                    variant="outlined"
-                    type="text"
-                    inputMode="numeric"
-                    data-otp-index={i}
-                    value={value[i] || ""}
-                    onChange={(e) => {
-                      handleOtpChange(
-                          e,
-                          i,
-                          value,
-                          setOtp,
-                      );
-                    }}
-                    onKeyDown={(e) => {
-                      if (
-                          e.key ===
-                          "Backspace" &&
-                          !value[i] &&
-                          i > 0
-                      ) {
-                        const previousInput =
-                            document.querySelector(
-                                `[data-otp-index="${i - 1}"]`,
-                            ) as HTMLInputElement | null;
-
-                        previousInput?.focus();
-
-                        const nextValue =
-                            value.substring(
-                                0,
-                                i - 1,
-                            ) +
-                            value.substring(i);
-
-                        setOtp(nextValue);
-                      }
-                    }}
-                    onPaste={(e) => {
-                      e.preventDefault();
-
-                      const pastedValue =
-                          e.clipboardData
-                              .getData("text")
-                              .replace(
-                                  /\D/g,
-                                  "",
-                              )
-                              .slice(0, 6);
-
-                      if (!pastedValue) {
-                        return;
-                      }
-
-                      setOtp(pastedValue);
-
-                      const focusIndex =
-                          Math.min(
-                              pastedValue.length,
-                              5,
-                          );
-
-                      const targetInput =
-                          document.querySelector(
-                              `[data-otp-index="${focusIndex}"]`,
-                          ) as HTMLInputElement | null;
-
-                      targetInput?.focus();
-                    }}
-                    error={Boolean(
-                        otpTouched &&
-                        otpError,
-                    )}
-                    sx={{
-                      width: 48,
-                    }}
-                />
-            ))}
-          </Box>
-
-          {otpTouched &&
-          otpError ? (
-              <FormHelperText
-                  error
-                  sx={{
-                    mt: 0.5,
-                    color: "error.main",
-                  }}
-              >
-                {otpError}
-              </FormHelperText>
-          ) : null}
-        </Box>
-    );
   };
 
   /*
@@ -803,7 +703,9 @@ export default function SignupPage() {
             step === 1
                 ? "Create your account"
                 : step === 2
-                    ? "Verify Your Email"
+                    ? completeSuccess
+                        ? "Account Created"
+                        : "Verify Your Email"
                     : step === 3
                         ? "Verify Your Phone"
                         : "Account Created"
@@ -812,13 +714,15 @@ export default function SignupPage() {
             step === 1
                 ? "Create an account to get started"
                 : step === 2
-                    ? "Enter the verification code sent to your email"
+                    ? completeSuccess
+                        ? "Your account has been created successfully"
+                        : "Enter the verification code sent to your email"
                     : step === 3
                         ? "Complete phone verification using OTP"
                         : "Your account has been created successfully"
           }
       >
-        {error ? (
+        {error && !(step === 2 && emailOtpTouched && emailOtpError) ? (
             <Alert
                 severity="error"
                 sx={{ mb: 2 }}
@@ -1166,67 +1070,115 @@ export default function SignupPage() {
                   handleEmailOtpSubmit
                 }
             >
-              <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mb: 2 }}
-              >
-                We sent a verification
-                code to {email}
-              </Typography>
+              {emailOtpStatus !== "success" ? (
+                  <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mb: 2 }}
+                  >
+                    We sent a verification
+                    code to {email}
+                  </Typography>
+              ) : null}
 
-              {renderOtpInput(
-                  "Enter verification code",
-                  emailOtp,
-                  setEmailOtp,
-                  emailOtpError,
-                  emailOtpTouched,
-              )}
-
-              <Button
-                  type="submit"
-                  variant="contained"
-                  fullWidth
-                  disabled={loading}
-              >
-                {loading
-                    ? "Verifying..."
-                    : "Verify Email"}
-              </Button>
-
-              <Box
-                  sx={{
-                    mt: 2,
-                    textAlign: "center",
+              <OtpCodeInput
+                  label="Enter verification code"
+                  value={emailOtp}
+                  onChange={(nextValue) => {
+                    setEmailOtp(nextValue);
+                    if (emailOtpStatus === "error") {
+                      setEmailOtpStatus("idle");
+                    }
+                    if (emailOtpTouched || emailOtpError) {
+                      setEmailOtpError(null);
+                      setEmailOtpTouched(false);
+                    }
                   }}
-              >
-                <MuiLink
-                    component="button"
-                    type="button"
-                    onClick={async () => {
-                      clearError();
+                  status={emailOtpStatus}
+                  shakeKey={emailOtpShakeKey}
+                  errorMessage={
+                    emailOtpTouched ? emailOtpError : null
+                  }
+                  verifyingMessage="Verifying code and completing account…"
+                  successMessage="Email verified! Redirecting you to login…"
+                  disabled={loading}
+                  autoFocus
+              />
 
-                      setEmailOtpError(
-                          null,
-                      );
+              {emailOtpStatus !== "success" ? (
+                  <>
+                    <Button
+                        type="submit"
+                        variant="contained"
+                        fullWidth
+                        disabled={
+                          loading ||
+                          emailOtpStatus === "verifying"
+                        }
+                    >
+                      {loading ||
+                      emailOtpStatus === "verifying"
+                          ? "Verifying..."
+                          : "Verify Email"}
+                    </Button>
 
-                      setEmailOtpTouched(
-                          false,
-                      );
+                    <Box
+                        sx={{
+                          mt: 2,
+                          textAlign: "center",
+                        }}
+                    >
+                      <MuiLink
+                          component="button"
+                          type="button"
+                          disabled={
+                            loading ||
+                            emailOtpStatus === "verifying"
+                          }
+                          onClick={async () => {
+                            if (
+                              isEmailSubmittingRef.current ||
+                              emailOtpStatus === "verifying"
+                            ) {
+                              return;
+                            }
 
-                      await sendEmailVerificationOtp(
-                          email,
-                      );
-                    }}
-                    sx={{
-                      border: 0,
-                      background: "none",
-                      cursor: "pointer",
-                    }}
-                >
-                  Resend OTP
-                </MuiLink>
-              </Box>
+                            clearError();
+
+                            setEmailOtpError(
+                                null,
+                            );
+
+                            setEmailOtpTouched(
+                                false,
+                            );
+
+                            setEmailOtpStatus("idle");
+
+                            await sendEmailVerificationOtp(
+                                email,
+                            );
+                          }}
+                          sx={{
+                            border: 0,
+                            background: "none",
+                            cursor:
+                              loading ||
+                              emailOtpStatus === "verifying"
+                                ? "default"
+                                : "pointer",
+                            opacity:
+                              loading ||
+                              emailOtpStatus === "verifying"
+                                ? 0.55
+                                : 1,
+                          }}
+                      >
+                        Resend OTP
+                      </MuiLink>
+                    </Box>
+                  </>
+              ) : null}
             </Box>
         )}
 
@@ -1264,14 +1216,34 @@ export default function SignupPage() {
                   <Alert
                       severity="error"
                       sx={{ mb: 2 }}
-                      onClose={() =>
-                          setPhoneWidgetError(
-                              null,
-                          )
-                      }
+                      onClose={() => {
+                        setPhoneWidgetError(
+                            null,
+                        );
+                        setPhoneVerifyStatus("idle");
+                      }}
                   >
                     {phoneWidgetError}
                   </Alert>
+              ) : phoneVerifyStatus === "verifying" ? (
+                  <Stack
+                      spacing={1.5}
+                      role="status"
+                      aria-live="polite"
+                      sx={{
+                        minHeight: 100,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                  >
+                    <OtpVerifyingDash />
+                    <Typography
+                        variant="body2"
+                        color="text.secondary"
+                    >
+                      Verifying your phone and completing registration…
+                    </Typography>
+                  </Stack>
               ) : (
                   <Box
                       sx={{
@@ -1297,20 +1269,31 @@ export default function SignupPage() {
           STEP 4 — SUCCESS
          ====================================================== */}
         {step === 4 && (
-            <Box
+            <Stack
+                spacing={2}
+                role="status"
+                aria-live="polite"
                 sx={{
+                  alignItems: "center",
                   textAlign: "center",
+                  py: 1,
                 }}
             >
               {completeSuccess ? (
-                  <Alert severity="success">
-                    Your account has been
-                    created successfully.
-                    Redirecting you to
-                    login...
-                  </Alert>
+                  <>
+                    <OtpSuccessCheckmark />
+                    <Typography
+                        variant="body2"
+                        sx={{
+                          color: "#15803D",
+                          fontWeight: 600,
+                        }}
+                    >
+                      Your account has been created successfully. Redirecting you to login…
+                    </Typography>
+                  </>
               ) : null}
-            </Box>
+            </Stack>
         )}
       </AuthCard>
   );
