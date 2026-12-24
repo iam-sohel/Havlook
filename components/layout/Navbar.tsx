@@ -329,7 +329,7 @@ export default function Navbar() {
             flexShrink: 0,
           }}
         >
-          <IconButton sx={iconLinkSx} aria-label="Cart">
+          <IconButton data-havlook-cart-target="header" sx={iconLinkSx} aria-label="Cart">
             <Badge
               badgeContent={cartCount}
               color="primary"
@@ -455,7 +455,7 @@ export default function Navbar() {
               flexShrink: 0,
             }}
           >
-            <IconButton sx={iconLinkSx} aria-label="Cart">
+            <IconButton data-havlook-cart-target="header" sx={iconLinkSx} aria-label="Cart">
               <Badge
                 badgeContent={cartCount}
                 color="primary"
