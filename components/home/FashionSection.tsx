@@ -9,34 +9,25 @@ interface Props {
   products: Product[];
 }
 
-/**
- * HAVLOOK — Fashion strip.
- *
- * Receives a pre-filtered subset of the backend catalogue
- * in fashion categories. Presentation only: same
- * white-surface treatment as the other home sections,
- * with the shared section heading. Filtering/data logic
- * is untouched.
- */
 export default function FashionSection({ products }: Props) {
-  if (products.length === 0) {
-    return null;
-  }
+  if (products.length === 0) return null;
 
   return (
-    <Container maxWidth="xl" sx={{ mt: { xs: 1.5, sm: 2 } }}>
+    <Container maxWidth="xl" sx={{ mt: { xs: 2, sm: 2.5, md: 3 } }}>
       <Box
+        component="section"
+        aria-label="Fashion picks"
         sx={{
           bgcolor: "background.paper",
           border: "1px solid",
           borderColor: "divider",
-          borderRadius: 3,
-          p: { xs: 1.5, sm: 2, md: 3 },
-          boxShadow: 1,
+          borderRadius: { xs: 2.5, sm: 3.5 },
+          p: { xs: 1.5, sm: 2.25, md: 3 },
+          boxShadow: { xs: 0, sm: "0 8px 28px rgba(32, 32, 32, 0.045)" },
+          overflow: "hidden",
         }}
       >
-        <SectionTitle title="👕 Fashion Picks" />
-
+        <SectionTitle title="👕 Fashion Picks" href="/category/fashion" />
         <ProductCarousel products={products} />
       </Box>
     </Container>
