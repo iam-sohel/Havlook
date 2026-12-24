@@ -139,6 +139,7 @@ export default function BottomNav({ className }: BottomNavProps) {
             value={index}
             label={item.label}
             icon={icon}
+            data-havlook-cart-target={item.label === "Cart" ? "bottom-nav" : undefined}
             sx={{
               minHeight: 56,
               height: 56,
