@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -6,39 +6,28 @@ import { Box, Card, Stack, Typography } from "@mui/material";
 
 import categories from "@/data/categories";
 
-/**
- * NextCart customer storefront category navigation.
- * Uses the existing category data and route structure.
- */
 export default function CategoryBar() {
   return (
     <Box
       component="nav"
       aria-label="Shop by category"
       sx={{
+        width: "calc(100% - 24px)",
+        maxWidth: 1440,
+        mx: "auto",
         bgcolor: "background.paper",
         border: "1px solid",
         borderColor: "divider",
-        borderRadius: 3,
+        borderRadius: { xs: 2.5, sm: 3 },
         px: { xs: 1, sm: 2 },
-        py: { xs: 1, sm: 1.75 },
-        boxShadow: { xs: 0, sm: 1 },
+        py: { xs: 1, sm: 1.5 },
+        boxShadow: { xs: 0, sm: "0 5px 18px rgba(32, 32, 32, 0.04)" },
         overflowX: "auto",
         overflowY: "hidden",
-        maxWidth: "100%",
+        maxWidth: "calc(100% - 24px)",
         WebkitOverflowScrolling: "touch",
-        scrollbarWidth: "thin",
-        scrollbarColor: "transparent transparent",
-        "&::-webkit-scrollbar": {
-          height: 4,
-        },
-        "&::-webkit-scrollbar-thumb": {
-          backgroundColor: "transparent",
-          borderRadius: 4,
-        },
-        "&:hover::-webkit-scrollbar-thumb": {
-          backgroundColor: "action.disabled",
-        },
+        scrollbarWidth: "none",
+        "&::-webkit-scrollbar": { display: "none" },
         "& .category-link": {
           display: "block",
           flexShrink: 0,
@@ -55,12 +44,12 @@ export default function CategoryBar() {
     >
       <Stack
         direction="row"
-        spacing={{ xs: 0.75, sm: 1.5 }}
+        spacing={{ xs: 0.5, sm: 1.25 }}
         sx={{
           width: "max-content",
           minWidth: "100%",
           justifyContent: { xs: "flex-start", sm: "space-between" },
-          pb: 0.5,
+          pb: 0.25,
         }}
       >
         {categories.map((category) => (
@@ -73,51 +62,47 @@ export default function CategoryBar() {
             <Card
               elevation={0}
               sx={{
-                width: { xs: 82, sm: 108 },
+                width: { xs: 76, sm: 104, md: 110 },
                 height: "100%",
-                borderRadius: 3,
+                borderRadius: 2.5,
                 bgcolor: "transparent",
-                transition: "transform 180ms ease",
+                transition: "background-color 180ms ease, transform 180ms ease",
                 "&:hover": {
-                  transform: "translateY(-3px)",
-                },
-                "&:hover .category-tile, &:focus-visible .category-tile": {
-                  borderColor: "primary.main",
-                  bgcolor: "primary.main",
-                  color: "primary.contrastText",
+                  bgcolor: "rgba(241, 90, 41, 0.055)",
+                  transform: "translateY(-2px)",
                 },
                 "@media (prefers-reduced-motion: reduce)": {
                   transition: "none",
-                  "&:hover": {
-                    transform: "none",
-                  },
+                  "&:hover": { transform: "none" },
                 },
               }}
             >
               <Stack
-                spacing={1}
+                spacing={0.75}
                 sx={{
                   height: "100%",
                   alignItems: "center",
                   justifyContent: "center",
-                  py: { xs: 1, sm: 1 },
-                  px: 0.35,
+                  py: { xs: 0.75, sm: 1 },
+                  px: 0.25,
                 }}
               >
-                <Stack
-                  className="category-tile"
+                <Box
                   sx={{
-                    width: { xs: 54, sm: 62 },
-                    height: { xs: 54, sm: 62 },
+                    width: { xs: 48, sm: 58 },
+                    height: { xs: 48, sm: 58 },
                     flexShrink: 0,
-                    alignItems: "center",
-                    justifyContent: "center",
+                    display: "grid",
+                    placeItems: "center",
                     borderRadius: "50%",
                     bgcolor: "grey.100",
                     border: "1px solid",
-                    borderColor: "transparent",
-                    color: "text.primary",
-                    transition: "background-color 180ms ease, border-color 180ms ease",
+                    borderColor: "divider",
+                    transition: "border-color 180ms ease, background-color 180ms ease",
+                    ".category-link:hover &": {
+                      bgcolor: "rgba(241, 90, 41, 0.1)",
+                      borderColor: "rgba(241, 90, 41, 0.35)",
+                    },
                     "@media (prefers-reduced-motion: reduce)": {
                       transition: "none",
                     },
@@ -126,22 +111,21 @@ export default function CategoryBar() {
                   <Image
                     src={category.image}
                     alt=""
-                    width={40}
-                    height={40}
-                    sizes="40px"
+                    width={38}
+                    height={38}
+                    sizes="38px"
                     style={{ objectFit: "contain" }}
                   />
-                </Stack>
-
+                </Box>
                 <Typography
                   component="span"
                   sx={{
                     width: "100%",
-                    fontWeight: 600,
+                    fontWeight: 650,
                     color: "text.primary",
                     textAlign: "center",
-                    fontSize: { xs: "0.75rem", sm: "0.8125rem" },
-                    lineHeight: 1.3,
+                    fontSize: { xs: "0.7rem", sm: "0.78rem" },
+                    lineHeight: 1.25,
                     overflowWrap: "anywhere",
                   }}
                 >
