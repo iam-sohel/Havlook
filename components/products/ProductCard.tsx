@@ -163,9 +163,10 @@ export default function ProductCard({
     <Card
       elevation={0}
       sx={{
-        borderRadius: 3,
+        borderRadius: { xs: 2.5, sm: 3 },
         overflow: "hidden",
-        transition: "transform .25s ease, box-shadow .25s ease",
+        backgroundColor: "background.paper",
+        transition: "transform .22s ease, box-shadow .22s ease, border-color .22s ease",
         border: "1px solid",
         borderColor: "divider",
         width: "100%",
@@ -177,9 +178,13 @@ export default function ProductCard({
         flexDirection: "column",
 
         "&:hover": {
-          transform: "translateY(-4px)",
-          boxShadow: 4,
-          borderColor: "grey.300",
+          transform: "translateY(-3px)",
+          boxShadow: "0 12px 30px rgba(32, 32, 32, 0.10)",
+          borderColor: "rgba(241, 90, 41, 0.28)",
+        },
+        "&:focus-within": {
+          borderColor: "primary.main",
+          boxShadow: "0 0 0 2px rgba(241, 90, 41, 0.12)",
         },
 
         "&:hover .product-card-image": {
@@ -204,11 +209,11 @@ export default function ProductCard({
           {/* Product photo stage */}
           <Box
             sx={{
-              height: { xs: 180, sm: 220, md: 240 },
+              height: { xs: 174, sm: 214, md: 232 },
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
-              bgcolor: "grey.100",
+              background: "linear-gradient(145deg, #faf8f4 0%, #f2eee8 100%)",
               overflow: "hidden",
             }}
           >
@@ -216,10 +221,10 @@ export default function ProductCard({
               className="product-card-image"
               sx={{
                 position: "relative",
-                width: { xs: "85%", sm: 190, md: 200 },
-                maxWidth: { xs: "100%", sm: 190, md: 200 },
-                height: { xs: 160, sm: 180, md: 190 },
-                maxHeight: { xs: 160, sm: 180, md: 190 },
+                width: { xs: "88%", sm: 194, md: 204 },
+                maxWidth: { xs: "100%", sm: 194, md: 204 },
+                height: { xs: 154, sm: 176, md: 186 },
+                maxHeight: { xs: 154, sm: 176, md: 186 },
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
