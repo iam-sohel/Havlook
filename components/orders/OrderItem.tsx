@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Box, Stack, Typography } from "@mui/material";
 
 import {
@@ -60,17 +61,16 @@ export default function OrderItem({
             position: "relative",
           }}
         >
-          <img
+          <Image
             src={imageSrc}
             alt={item.productName || "Product"}
+            fill
+            sizes="56px"
+            unoptimized
             onError={(event) => {
-              const image = event.currentTarget;
-              image.onerror = null;
-              image.src = PRODUCT_PLACEHOLDER;
+              event.currentTarget.src = PRODUCT_PLACEHOLDER;
             }}
             style={{
-              width: "100%",
-              height: "100%",
               objectFit: "cover",
               display: "block",
             }}
