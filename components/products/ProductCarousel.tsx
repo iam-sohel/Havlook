@@ -22,15 +22,25 @@ export default function ProductCarousel({ products }: Props) {
         minWidth: 0,
         display: "flex",
         alignItems: "stretch",
-        gap: { xs: 1.5, sm: 2, md: 2.5 },
+        gap: { xs: 1.25, sm: 1.75, md: 2.25 },
         overflowX: "auto",
         overflowY: "hidden",
-        pb: { xs: 1.25, sm: 2 },
-        scrollSnapType: "x proximity",
+        pb: { xs: 1, sm: 1.5 },
+        scrollSnapType: "x mandatory",
+        scrollPaddingInline: { xs: 1, sm: 2 },
         overscrollBehaviorX: "contain",
         WebkitOverflowScrolling: "touch",
-        "&::-webkit-scrollbar": { display: "none" },
-        scrollbarWidth: "none",
+        scrollbarWidth: "thin",
+        scrollbarColor: "rgba(120, 110, 100, 0.3) transparent",
+        "&::-webkit-scrollbar": { height: 5 },
+        "&::-webkit-scrollbar-track": { background: "transparent" },
+        "&::-webkit-scrollbar-thumb": {
+          backgroundColor: "rgba(120, 110, 100, 0.25)",
+          borderRadius: 99,
+        },
+        "&:hover::-webkit-scrollbar-thumb": {
+          backgroundColor: "rgba(120, 110, 100, 0.45)",
+        },
       }}
     >
       {products.map((product) => (
@@ -39,16 +49,16 @@ export default function ProductCarousel({ products }: Props) {
           key={product.id}
           sx={{
             flex: {
-              xs: "0 0 205px",
-              sm: "0 0 240px",
-              md: "0 0 260px",
-              lg: "0 0 272px",
+              xs: "0 0 min(178px, 72vw)",
+              sm: "0 0 224px",
+              md: "0 0 248px",
+              lg: "0 0 260px",
             },
             width: {
-              xs: 205,
-              sm: 240,
-              md: 260,
-              lg: 272,
+              xs: "min(178px, 72vw)",
+              sm: 224,
+              md: 248,
+              lg: 260,
             },
             minWidth: 0,
             maxWidth: "100%",
