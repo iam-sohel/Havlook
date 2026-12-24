@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useRef,
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
