@@ -10,7 +10,6 @@ import {
   CardContent,
   Typography,
   Box,
-  Button,
   Chip,
   IconButton,
   Snackbar,
@@ -28,6 +27,7 @@ import { useAuthHydrated } from "@/hooks/useAuthHydrated";
 import { formatPrice } from "@/utils/formatPrice";
 import { formatCount } from "@/utils/formatAmount";
 import { normalizeProductImageUrl } from "@/utils/normalizeProductImage";
+import AnimatedButton from "@/components/animations/AnimatedButton";
 
 const UNIVERSAL_FALLBACK =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23F3F1EC'/%3E%3Cpath d='M120 280l55-65 40 45 30-35 55 55H120z' fill='%23c8c3b8'/%3E%3Ccircle cx='255' cy='145' r='25' fill='%23c8c3b8'/%3E%3C/svg%3E";
@@ -512,7 +512,8 @@ export default function ProductCard({
         </Box>
 
         {/* Add to cart */}
-        <Button
+        <AnimatedButton
+          effect="press"
           fullWidth
           variant="contained"
           size="small"
@@ -532,7 +533,7 @@ export default function ProductCard({
             : !detailsLoading && !(Number(price) > 0)
               ? "Price unavailable"
               : "Add to Cart"}
-        </Button>
+        </AnimatedButton>
       </CardContent>
     <Snackbar
       open={notice.open}
