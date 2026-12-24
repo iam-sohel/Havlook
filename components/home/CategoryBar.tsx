@@ -24,7 +24,6 @@ export default function CategoryBar() {
         boxShadow: { xs: 0, sm: "0 5px 18px rgba(32, 32, 32, 0.04)" },
         overflowX: "auto",
         overflowY: "hidden",
-        maxWidth: "calc(100% - 24px)",
         WebkitOverflowScrolling: "touch",
         scrollbarWidth: "none",
         "&::-webkit-scrollbar": { display: "none" },
