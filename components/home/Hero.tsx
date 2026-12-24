@@ -194,8 +194,14 @@ export default function Hero({ product }: Props) {
                 fontWeight: 800,
                 textTransform: "none",
                 boxShadow: "0 8px 20px rgba(241, 90, 41, 0.2)",
+                transition: "transform 180ms ease, box-shadow 180ms ease",
                 "&:hover": {
+                  transform: "translateY(-2px)",
                   boxShadow: "0 10px 24px rgba(241, 90, 41, 0.28)",
+                },
+                "@media (prefers-reduced-motion: reduce)": {
+                  transition: "none",
+                  "&:hover": { transform: "none" },
                 },
               }}
             >
@@ -211,6 +217,8 @@ export default function Hero({ product }: Props) {
             height: { xs: 220, sm: 280, md: 360 },
             borderRadius: 3,
             overflow: "hidden",
+            border: "1px solid rgba(241, 90, 41, 0.10)",
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8)",
             background:
               "radial-gradient(circle at 50% 45%, #ffffff 0%, #fff7ef 48%, #f3e7dc 100%)",
             "&::before": {
