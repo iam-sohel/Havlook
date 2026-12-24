@@ -183,6 +183,7 @@ function GalleryInner({
             }}
           >
             <Image
+              data-havlook-product-image
               src={normalizeProductImageUrl(current.url)}
               alt={current.alt ?? title}
               fill
