@@ -71,7 +71,10 @@
 
 .magnetic {
   transform: translate3d(var(--magnetic-x, 0px), var(--magnetic-y, 0px), 0);
-  will-change: transform;
+}
+
+.root.magnetic:hover:not(:disabled) {
+  transform: translate3d(var(--magnetic-x, 0px), calc(var(--magnetic-y, 0px) - 2px), 0);
 }
 
 .magnetic:active:not(:disabled) {
@@ -125,7 +128,7 @@
 }
 
 .success {
-  border-radius: 999px;
+  border-radius: 999px !important;
 }
 
 .success::after {
@@ -135,7 +138,6 @@
 @media (hover: none), (pointer: coarse) {
   .magnetic {
     transform: none;
-    will-change: auto;
   }
 }
 
@@ -152,7 +154,6 @@
   .magnetic,
   .magnetic:active:not(:disabled) {
     transform: none !important;
-    will-change: auto;
   }
 
   .ripple {
