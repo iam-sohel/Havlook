@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useRef,
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -58,7 +57,6 @@ export default function AnimatedButton({
   style,
   ...buttonProps
 }: AnimatedButtonProps) {
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const nextRippleId = useRef(0);
   const [ripples, setRipples] = useState<Ripple[]>([]);
 
@@ -103,10 +101,11 @@ export default function AnimatedButton({
     if (!disabled && effect === "ripple") {
       const rect = event.currentTarget.getBoundingClientRect();
       const size = Math.max(rect.width, rect.height) * 1.15;
+      const fromKeyboard = event.detail === 0;
       const ripple: Ripple = {
         id: nextRippleId.current++,
-        x: event.clientX - rect.left - size / 2,
-        y: event.clientY - rect.top - size / 2,
+        x: fromKeyboard ? (rect.width - size) / 2 : event.clientX - rect.left - size / 2,
+        y: fromKeyboard ? (rect.height - size) / 2 : event.clientY - rect.top - size / 2,
         size,
       };
       setRipples((current) => [...current.slice(-3), ripple]);
@@ -137,7 +136,6 @@ export default function AnimatedButton({
   return (
     <Button
       {...buttonProps}
-      ref={buttonRef}
       className={classes}
       disabled={disabled}
       disableRipple
