@@ -86,24 +86,24 @@ export function flyProductImageToCart({ imageUrl }: CartFlightOptions): void {
   let flight: Animation;
   try {
     flight = image.animate(
-    [
-      { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 0 },
-      { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 1, offset: 0.08 },
+      [
+        { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 0 },
+        { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 1, offset: 0.08 },
+        {
+          transform: `translate3d(${deltaX * 0.48}px, ${deltaY * 0.18 - 42}px, 0) scale(.72) rotate(-9deg)`,
+          opacity: 1,
+          offset: 0.52,
+        },
+        {
+          transform: `translate3d(${deltaX}px, ${deltaY}px, 0) scale(.12) rotate(12deg)`,
+          opacity: 0.12,
+        },
+      ],
       {
-        transform: `translate3d(${deltaX * 0.48}px, ${deltaY * 0.18 - 42}px, 0) scale(.72) rotate(-9deg)`,
-        opacity: 1,
-        offset: 0.52,
+        duration: 1000,
+        easing: "cubic-bezier(.2,.72,.24,1)",
+        fill: "forwards",
       },
-      {
-        transform: `translate3d(${deltaX}px, ${deltaY}px, 0) scale(.12) rotate(12deg)`,
-        opacity: 0.12,
-      },
-    ],
-    {
-      duration: 720,
-      easing: "cubic-bezier(.2,.72,.24,1)",
-      fill: "forwards",
-    },
     );
   } catch {
     image.remove();
