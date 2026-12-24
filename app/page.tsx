@@ -118,35 +118,89 @@ function HomepageCatalogueFallback() {
       role="status"
       aria-label="Loading homepage products"
       sx={{
-        px: { xs: 2, sm: 3, md: 5 },
+        width: "calc(100% - 24px)",
+        maxWidth: 1440,
+        mx: "auto",
         pt: { xs: 2, md: 3 },
-        minHeight: { xs: 760, md: 680 },
+        pb: 2,
       }}
     >
-      <Skeleton
-        variant="rounded"
-        height={260}
-        sx={{ borderRadius: 3, mb: 3 }}
-      />
-      <Skeleton variant="text" width="36%" height={38} sx={{ mb: 1 }} />
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          gap: 2,
+          gridTemplateColumns: { xs: "1fr", md: "1.05fr 0.95fr" },
+          alignItems: "center",
+          gap: { xs: 2, md: 4 },
+          p: { xs: 2, sm: 3, md: 5 },
+          mb: { xs: 2, md: 3 },
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: { xs: 2.5, sm: 3.5 },
+          bgcolor: "background.paper",
         }}
       >
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton
-            key={index}
-            variant="rounded"
-            sx={{
-              borderRadius: 2,
-              height: { xs: 190, sm: 220, md: 250 },
-            }}
-          />
-        ))}
+        <Box>
+          <Skeleton variant="rounded" width={132} height={26} sx={{ mb: 2 }} />
+          <Skeleton variant="text" width="92%" height={48} />
+          <Skeleton variant="text" width="76%" height={48} sx={{ mb: 1 }} />
+          <Skeleton variant="text" width="88%" height={24} />
+          <Skeleton variant="text" width="68%" height={24} sx={{ mb: 2 }} />
+          <Skeleton variant="rounded" width={132} height={46} />
+        </Box>
+        <Skeleton
+          variant="rounded"
+          sx={{
+            width: "100%",
+            height: { xs: 190, sm: 240, md: 300 },
+            borderRadius: 3,
+          }}
+        />
       </Box>
+
+      {["deals", "electronics", "fashion"].map((section) => (
+        <Box
+          key={section}
+          component="section"
+          aria-hidden="true"
+          sx={{
+            p: { xs: 1.5, sm: 2.25, md: 3 },
+            mb: { xs: 2, md: 3 },
+            border: "1px solid",
+            borderColor: "divider",
+            borderRadius: { xs: 2.5, sm: 3.5 },
+            bgcolor: "background.paper",
+          }}
+        >
+          <Skeleton variant="text" width={section === "electronics" ? 176 : 140} height={34} sx={{ mb: 1.5 }} />
+          <Box
+            sx={{
+              display: "flex",
+              gap: { xs: 1.25, sm: 1.75, md: 2.25 },
+              overflow: "hidden",
+            }}
+          >
+            {Array.from({ length: 5 }, (_, index) => (
+              <Box
+                key={index}
+                sx={{
+                  flex: {
+                    xs: "0 0 178px",
+                    sm: "0 0 224px",
+                    md: "0 0 248px",
+                  },
+                  minWidth: 0,
+                }}
+              >
+                <Skeleton variant="rounded" height={180} sx={{ borderRadius: 2.5, mb: 1.25 }} />
+                <Skeleton variant="text" width="42%" />
+                <Skeleton variant="text" width="88%" />
+                <Skeleton variant="text" width="62%" />
+                <Skeleton variant="rounded" height={38} sx={{ mt: 1 }} />
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      ))}
     </Box>
   );
 }
