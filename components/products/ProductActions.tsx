@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   Alert,
@@ -17,6 +17,7 @@ import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
 import useCartStore from "@/store/cartStore";
 import useAuthStore from "@/store/authStore";
 import type { Product } from "@/types/product";
+import { flyProductImageToCart } from "@/utils/flyToCart";
 
 const loginRedirect = (returnTo: string) =>
   `/login?reason=login-required&return=${encodeURIComponent(returnTo)}`;
@@ -126,10 +127,13 @@ export function AddToCartButton({
   const [submitting, setSubmitting] =
     useState(false);
 
+  const inFlightRef = useRef(false);
+
   const [error, setError] =
     useState<string | null>(null);
 
   const handleClick = async () => {
+    if (inFlightRef.current) return;
     setError(null);
 
     /*
@@ -147,40 +151,38 @@ export function AddToCartButton({
       return;
     }
 
+    inFlightRef.current = true;
     setSubmitting(true);
 
-    const productImage =
-      getProductImage(product);
+    const productImage = getProductImage(product);
 
-    const result =
-      await addToCart({
+    try {
+      const result = await addToCart({
         productId: product.id,
         slug: product.slug,
         title: product.title,
-
-        /*
-         * Only the real backend/product image
-         * is passed to the cart.
-         */
         image: productImage,
-
-        price:
-          priceOverride ??
-          product.price,
-
+        price: priceOverride ?? product.price,
         quantity,
         variantId,
         variantLabel,
       });
 
-    setSubmitting(false);
-
-    if (result.ok) {
-      onAfterAdd?.();
-    } else {
-      setError(
-        result.message ?? null,
-      );
+      if (result.ok) {
+        // The animation is deliberately post-commit: the server cart is
+        // authoritative, and a failed request must never look successful.
+        try {
+          flyProductImageToCart({ imageUrl: productImage });
+        } catch {
+          // Animation is decorative and must not interrupt cart success.
+        }
+        onAfterAdd?.();
+      } else {
+        setError(result.message ?? null);
+      }
+    } finally {
+      inFlightRef.current = false;
+      setSubmitting(false);
     }
   };
 
