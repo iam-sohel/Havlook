@@ -83,7 +83,9 @@ export function flyProductImageToCart({ imageUrl }: CartFlightOptions): void {
 
   document.body.appendChild(image);
 
-  const flight = image.animate(
+  let flight: Animation;
+  try {
+    flight = image.animate(
     [
       { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 0 },
       { transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)", opacity: 1, offset: 0.08 },
@@ -102,9 +104,13 @@ export function flyProductImageToCart({ imageUrl }: CartFlightOptions): void {
       easing: "cubic-bezier(.2,.72,.24,1)",
       fill: "forwards",
     },
-  );
+    );
+  } catch {
+    image.remove();
+    return;
+  }
 
-  flight.finished
+  void flight.finished
     .then(() => {
       const icon = target.element.querySelector<HTMLElement>(".MuiSvgIcon-root");
       const badge = target.element.querySelector<HTMLElement>(".MuiBadge-badge");
