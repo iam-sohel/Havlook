@@ -1,12 +1,11 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   Alert,
   Box,
-  Button,
   CircularProgress,
   Stack,
   Typography,
@@ -18,6 +17,7 @@ import useCartStore from "@/store/cartStore";
 import useAuthStore from "@/store/authStore";
 import type { Product } from "@/types/product";
 import { flyProductImageToCart } from "@/utils/flyToCart";
+import AnimatedButton from "@/components/animations/AnimatedButton";
 
 const loginRedirect = (returnTo: string) =>
   `/login?reason=login-required&return=${encodeURIComponent(returnTo)}`;
@@ -127,6 +127,14 @@ export function AddToCartButton({
   const [submitting, setSubmitting] =
     useState(false);
 
+  const [justAdded, setJustAdded] = useState(false);
+
+  useEffect(() => {
+    if (!justAdded) return;
+    const timeoutId = window.setTimeout(() => setJustAdded(false), 1200);
+    return () => window.clearTimeout(timeoutId);
+  }, [justAdded]);
+
   const inFlightRef = useRef(false);
 
   const [error, setError] =
@@ -135,6 +143,7 @@ export function AddToCartButton({
   const handleClick = async () => {
     if (inFlightRef.current) return;
     setError(null);
+    setJustAdded(false);
 
     /*
      * Cart API is authenticated.
@@ -169,6 +178,7 @@ export function AddToCartButton({
       });
 
       if (result.ok) {
+        setJustAdded(true);
         // The animation is deliberately post-commit: the server cart is
         // authoritative, and a failed request must never look successful.
         try {
@@ -201,7 +211,9 @@ export function AddToCartButton({
           : undefined,
       }}
     >
-      <Button
+      <AnimatedButton
+        effect="ripple"
+        motionStatus={busy ? "loading" : justAdded ? "success" : "idle"}
         variant="contained"
         size="large"
         onClick={handleClick}
@@ -223,8 +235,8 @@ export function AddToCartButton({
           minHeight: 44,
         }}
       >
-        {label}
-      </Button>
+        {justAdded && !busy ? "Added" : label}
+      </AnimatedButton>
 
       {error ? (
         <Alert
@@ -349,7 +361,9 @@ export function BuyNowButton({
         width: "100%",
       }}
     >
-      <Button
+      <AnimatedButton
+        effect="press"
+        motionStatus={submitting ? "loading" : "idle"}
         variant="contained"
         color="secondary"
         size="large"
@@ -377,7 +391,7 @@ export function BuyNowButton({
         {submitting
           ? "Processing…"
           : "Buy now"}
-      </Button>
+      </AnimatedButton>
 
       {error && (
         <Alert
