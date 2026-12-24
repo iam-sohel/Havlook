@@ -121,7 +121,8 @@ export default function AnimatedButton({
 
   const classes = [
     styles.root,
-    styles[effect],
+    // `ripple` styles belong only to the child span, never the button root.
+    effect === "ripple" ? "" : styles[effect],
     motionStatus === "success" ? styles.success : "",
     className ?? "",
   ]
