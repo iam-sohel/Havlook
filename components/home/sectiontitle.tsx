@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Box, Button, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
+import AnimatedButton from "@/components/animations/AnimatedButton";
 
 interface Props {
   title: string;
@@ -54,7 +55,9 @@ export default function SectionTitle({
       </Box>
 
       {href ? (
-        <Button
+        <AnimatedButton
+          effect="text-roll"
+          alternateLabel="Explore"
           component={Link}
           href={href}
           variant="text"
@@ -71,7 +74,7 @@ export default function SectionTitle({
           }}
         >
           {actionLabel}
-        </Button>
+        </AnimatedButton>
       ) : null}
     </Box>
   );

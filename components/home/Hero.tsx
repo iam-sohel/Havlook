@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Box, Typography, Button, Stack } from "@mui/material";
+import { Box, Typography, Stack } from "@mui/material";
+import AnimatedButton from "@/components/animations/AnimatedButton";
 import { formatPrice } from "@/utils/formatPrice";
 import { getProductImage, PRODUCT_PLACEHOLDER } from "@/utils/productImages";
 import type { Product } from "@/types/product";
@@ -181,7 +182,8 @@ export default function Hero({ product }: Props) {
               </Typography>
             )}
 
-            <Button
+            <AnimatedButton
+              effect="magnetic"
               component={Link}
               href={`/products/${product.slug}`}
               variant="contained"
@@ -206,7 +208,7 @@ export default function Hero({ product }: Props) {
               }}
             >
               Shop now
-            </Button>
+            </AnimatedButton>
           </Stack>
         </Stack>
 
