@@ -37,7 +37,7 @@ export default function FeaturedProducts({ products }: Props) {
           boxShadow: 1,
         }}
       >
-        <SectionTitle title="⭐ Featured Products" />
+        <SectionTitle title="Featured Products" />
 
         <Grid
           container

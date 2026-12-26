@@ -27,7 +27,7 @@ export default function ElectronicsSection({ products }: Props) {
           overflow: "hidden",
         }}
       >
-        <SectionTitle title="💻 Electronics" href="/category/electronics" />
+        <SectionTitle title="Electronics" href="/category/electronics" />
         <ProductCarousel products={products} />
       </Box>
     </Container>

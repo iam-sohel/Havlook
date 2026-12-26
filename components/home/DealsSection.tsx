@@ -27,7 +27,7 @@ export default function DealsSection({ products }: Props) {
           overflow: "hidden",
         }}
       >
-        <SectionTitle title="🔥 Top Deals" href="/products" />
+        <SectionTitle title="Top Deals" href="/products" />
         <ProductCarousel products={products} />
       </Box>
     </Container>
