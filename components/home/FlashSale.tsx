@@ -29,7 +29,7 @@ export default function FlashSale({ products }: Props) {
         }}
       >
         <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          ⚡ Flash Sale
+          Flash Sale
         </Typography>
 
         <Typography
